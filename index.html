@@ -1502,10 +1502,10 @@
             const file = e.target.files && e.target.files[0];
             if (!file) { selectedFileData = null; return; }
 
-            // จำกัดขนาดไฟล์ไม่ให้เกิน 1GB
-            const MAX_BYTES = 1024 * 1024 * 1024;
+            // จำกัดขนาดไฟล์ไม่ให้เกิน 50MB
+            const MAX_BYTES = 50 * 1024 * 1024;
             if (file.size > MAX_BYTES) {
-                triggerToast('ไฟล์มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 1GB)', 'error');
+                triggerToast('ไฟล์มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 50MB)', 'error');
                 e.target.value = '';
                 selectedFileData = null;
                 document.getElementById('file-selected-info').classList.add('hidden');
