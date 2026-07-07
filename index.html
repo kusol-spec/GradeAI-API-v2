@@ -4,188 +4,540 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GradeAI - ระบบตรวจประเมินผลสัมฤทธิ์ด้านคอมพิวเตอร์ด้วย AI</title>
+    
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Sarabun) -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MathJax for high-quality math expressions ($O(N)$, $O(\log N)$) -->
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es6/tex-mml-chtml.js"></script>
+    
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Sarabun', 'Inter', 'sans-serif'] },
-                    colors: {
-                        teal: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a' },
-                        slate: { 950: '#0f172a' }
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
                     },
-                    boxShadow: { 'premium': '0 10px 30px -5px rgba(20, 184, 166, 0.08)', 'glow': '0 0 20px rgba(20, 184, 166, 0.15)' }
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                            950: '#042f2e',
+                        },
+                        slate: {
+                            950: '#0f172a'
+                        }
+                    },
+                    boxShadow: {
+                        'premium': '0 10px 30px -5px rgba(20, 184, 166, 0.08), 0 4px 12px -5px rgba(0, 0, 0, 0.03)',
+                        'glow': '0 0 20px rgba(20, 184, 166, 0.15)',
+                    }
                 }
             }
         }
     </script>
+    
     <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-        .gauge-circle { transition: stroke-dashoffset 1s ease-in-out, stroke 0.5s ease; stroke-linecap: round; }
-        .fade-in-view { animation: fadeIn 0.3s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        .ai-highlight { position: relative; background: linear-gradient(120deg, rgba(253, 224, 71, 0.25), rgba(253, 224, 71, 0.45)); border-bottom: 2px dashed #eab308; cursor: pointer; transition: all 0.2s; }
-        .ai-highlight:hover { background: rgba(253, 224, 71, 0.6); }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* SVG Circle gauge animation and smooth styles */
+        @keyframes fillGauge {
+            to {
+                stroke-dashoffset: var(--target-offset);
+            }
+        }
+        .gauge-circle {
+            transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
+            stroke-linecap: round;
+        }
+
+        /* Smooth slide and opacity transitions */
+        .fade-in-view {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* AI highlight pulse effect */
+        .ai-highlight {
+            position: relative;
+            background: linear-gradient(120deg, rgba(253, 224, 71, 0.3) 0%, rgba(253, 224, 71, 0.5) 100%);
+            border-bottom: 2px dashed #eab308;
+            border-radius: 2px;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .ai-highlight:hover {
+            background: linear-gradient(120deg, rgba(253, 224, 71, 0.5) 0%, rgba(253, 224, 71, 0.7) 100%);
+            box-shadow: 0 2px 10px rgba(234, 179, 8, 0.15);
+        }
+
+        /* Print styling overrides */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-full {
+                width: 100% !important;
+                display: block !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+<body class="bg-[#f8fafc] text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-teal-200 selection:text-teal-900">
 
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
 
-    <div id="loading-overlay" class="fixed inset-0 z-40 bg-[#f8fafc] flex flex-col items-center justify-center gap-4">
+    <!-- Global Loading Overlay (shown while fetching real data from Google Sheets) -->
+    <div id="loading-overlay" class="fixed inset-0 z-40 bg-[#f8fafc] flex flex-col items-center justify-center gap-4 no-print">
         <div class="w-12 h-12 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin"></div>
-        <p class="text-xs font-bold text-slate-500">กำลังดาวน์โหลดข้อมูลฐานข้อมูลหลัก...</p>
+        <p class="text-xs font-bold text-slate-500">กำลังเชื่อมต่อฐานข้อมูล Google Sheets...</p>
     </div>
 
-    <div id="setup-required-overlay" class="hidden fixed inset-0 z-40 bg-[#f8fafc] flex items-center justify-center p-6">
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-premium p-8 max-w-md w-full text-center">
-            <div class="bg-amber-50 text-amber-600 w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <i class="fa-solid fa-database text-2xl"></i>
+    <!-- Backend Not Configured Overlay -->
+    <div id="setup-required-overlay" class="hidden fixed inset-0 z-40 bg-[#f8fafc] flex items-center justify-center p-6 no-print">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-premium p-8 max-w-lg w-full text-center">
+            <!-- State A: ยังไม่ได้ตั้ง URL (id="setup-state-nourl") -->
+            <div id="setup-state-nourl">
+                <div class="bg-amber-50 text-amber-600 w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-database text-2xl"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-800 mb-2">ยังไม่ได้เชื่อมต่อฐานข้อมูล</h3>
+                <p class="text-xs text-slate-500 mb-5 leading-relaxed">กรุณาตั้งค่า Google Apps Script Web App URL เพื่อเชื่อมต่อกับฐานข้อมูล Google Sheets ก่อนเริ่มใช้งานระบบ</p>
+                <div class="space-y-3">
+                    <input type="url" id="setup-gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none">
+                    <button onclick="saveInitialGasUrl()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all">เชื่อมต่อและเริ่มใช้งาน</button>
+                </div>
             </div>
-            <h3 class="text-base font-extrabold text-slate-800 mb-2">ยังไม่ได้เปิดใช้งานฐานข้อมูล</h3>
-            <p class="text-xs text-slate-500 mb-5 leading-relaxed">กรุณากรอก Google Apps Script Web App URL ของคุณเพื่อเริ่มระบบซิงค์ความปลอดภัย</p>
-            <div class="space-y-3">
-                <input type="url" id="setup-gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-teal-500">
-                <button onclick="saveInitialGasUrl()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs py-3 rounded-xl transition-all">เชื่อมต่อ Web App</button>
+            <!-- State B: มี URL แล้วแต่เชื่อมต่อไม่ได้ (CORS / Deploy ไม่ถูก) -->
+            <div id="setup-state-cors" class="hidden">
+                <div class="bg-rose-50 text-rose-600 w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-plug-circle-xmark text-2xl"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-800 mb-2">เชื่อมต่อ Apps Script ไม่ได้</h3>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-left mb-4 space-y-2">
+                    <p class="text-[11px] font-extrabold text-amber-800 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> สาเหตุที่พบบ่อย: Apps Script ยังไม่ได้ Deploy ใหม่</p>
+                    <ol class="text-[11px] text-slate-600 space-y-1.5 list-decimal list-inside leading-relaxed">
+                        <li>เปิด <a href="https://script.google.com" target="_blank" class="text-teal-600 underline font-bold">script.google.com</a> → เปิดโปรเจกต์</li>
+                        <li>วางโค้ดใหม่จากไฟล์ <code class="bg-slate-100 px-1 rounded">Code.gs</code> ที่ดาวน์โหลด</li>
+                        <li>คลิก <strong>Deploy → Manage deployments → Edit (✏️)</strong></li>
+                        <li>เปลี่ยน Version เป็น <strong>"New version"</strong></li>
+                        <li><strong>Who has access: Anyone</strong> ← สำคัญมาก</li>
+                        <li>กด Deploy → Copy URL ใหม่มาวางด้านล่าง</li>
+                    </ol>
+                </div>
+                <div class="space-y-2">
+                    <input type="url" id="setup-gas-url-input-cors" placeholder="https://script.google.com/macros/s/.../exec (URL ใหม่หลัง Deploy)" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none">
+                    <div class="flex gap-2">
+                        <button onclick="retryConnection()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all">ลองเชื่อมต่อใหม่</button>
+                        <button onclick="document.getElementById('setup-required-overlay').classList.add('hidden')" class="px-4 py-3 border border-slate-200 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-50 transition-all">ปิด</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
+    <!-- Main App Container Layout -->
     <div class="flex flex-1 overflow-hidden h-screen w-full relative">
-        <aside class="w-20 md:w-64 bg-slate-950 text-slate-300 flex flex-col flex-shrink-0 border-r border-slate-900 shadow-2xl">
+
+        <!-- SIDEBAR PANEL -->
+        <aside class="w-20 md:w-64 bg-slate-950 text-slate-300 flex flex-col flex-shrink-0 transition-all duration-300 z-30 no-print border-r border-slate-900 shadow-2xl">
+            <!-- Sidebar Header / Brand Logo -->
             <div class="h-16 flex items-center justify-center md:justify-start px-5 bg-slate-900/50 border-b border-slate-900 gap-3">
-                <div class="bg-teal-600 text-white p-2 rounded-xl flex items-center justify-center w-10 h-10 shadow-lg shadow-teal-500/20">
+                <div class="bg-gradient-to-tr from-teal-500 to-teal-600 text-white p-2 rounded-xl flex items-center justify-center shadow-lg shadow-teal-500/20 w-10 h-10">
                     <i class="fa-solid fa-laptop-code text-lg"></i>
                 </div>
                 <div class="hidden md:block">
-                    <span class="font-extrabold text-white text-base block">Grade<span class="text-teal-400">AI</span></span>
-                    <span class="text-[9px] text-teal-500 font-bold uppercase tracking-widest mt-0.5 block">ระบบตรวจชิ้นงานคอมพิวเตอร์</span>
+                    <span class="font-extrabold text-white text-base tracking-wider block leading-none">Grade<span class="text-teal-400">AI</span></span>
+                    <span class="text-[9px] text-teal-500 font-bold tracking-widest uppercase mt-1 block">วิศวกรรมสถาปัตยกรรม</span>
                 </div>
             </div>
 
+            <!-- Navigation Links -->
             <nav class="flex-1 py-6 px-3 space-y-1.5 overflow-y-auto">
-                <button onclick="switchSidebarTab('dashboard')" id="nav-dashboard" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl transition-all text-white bg-teal-900/40 border border-teal-800/30">
-                    <i class="fa-solid fa-chart-line text-teal-400"></i> <span class="font-semibold text-xs md:text-sm hidden md:block">แดชบอร์ดผู้สอน</span>
+                <button onclick="switchSidebarTab('dashboard')" id="nav-dashboard" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl transition-all duration-200 text-white bg-teal-900/40 border border-teal-800/30 shadow-md">
+                    <i class="fa-solid fa-chart-line text-base w-5 text-center text-teal-400"></i>
+                    <span class="font-semibold text-xs md:text-sm hidden md:block">แดชบอร์ดผู้สอน</span>
                 </button>
-                <button onclick="switchSidebarTab('rubrics')" id="nav-rubrics" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition-all">
-                    <i class="fa-solid fa-code-branch"></i> <span class="font-medium text-xs md:text-sm hidden md:block">คลังเกณฑ์รูบิก</span>
+                <button onclick="switchSidebarTab('rubrics')" id="nav-rubrics" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition-all duration-200">
+                    <i class="fa-solid fa-code-branch text-base w-5 text-center"></i>
+                    <span class="font-medium text-xs md:text-sm hidden md:block">คลังเกณฑ์รูบิก</span>
                 </button>
-                <button onclick="switchSidebarTab('settings')" id="nav-settings" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition-all">
-                    <i class="fa-solid fa-sliders"></i> <span class="font-medium text-xs md:text-sm hidden md:block">ตั้งค่าระบบประเมิน</span>
+                <button onclick="switchSidebarTab('settings')" id="nav-settings" class="sidebar-tab w-full flex items-center justify-center md:justify-start gap-4 px-3.5 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition-all duration-200">
+                    <i class="fa-solid fa-sliders text-base w-5 text-center"></i>
+                    <span class="font-medium text-xs md:text-sm hidden md:block">ตั้งค่าระบบประเมิน</span>
                 </button>
             </nav>
+
+            <!-- Sidebar User Card Footer -->
             <div class="p-4 border-t border-slate-900 bg-slate-900/30 hidden md:flex items-center gap-3">
-                <img src="https://placehold.co/100x100/0f766e/ffffff?text=CS" class="w-9 h-9 rounded-xl object-cover">
-                <div class="overflow-hidden"><h4 class="text-xs font-bold text-white truncate">ว่าที่ร้อยตรีศิวะพล มุสิกุล</h4><span class="text-[10px] text-teal-400 block">ครูผู้เชี่ยวชาญคอมพิวเตอร์</span></div>
+                <img src="https://placehold.co/100x100/0f766e/ffffff?text=CS" alt="User Profile" class="w-10 h-10 rounded-xl border border-teal-600/30 object-cover">
+                <div class="overflow-hidden">
+                    <h4 class="text-xs font-bold text-white truncate leading-tight">ว่าที่ร้อยตรีศิวะพล มุสิกุล</h4>
+                    <span class="text-[10px] text-teal-400 truncate block mt-0.5 font-medium">ครูคอมพิวเตอร์สุดหล่อ</span>
+                </div>
             </div>
         </aside>
 
+        <!-- MAIN VIEW WORKSPACE -->
         <main class="flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
-            <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2">
-                    <h2 id="main-view-title" class="text-sm md:text-base font-extrabold text-slate-800">แดชบอร์ดผู้สอน</h2>
-                    <span id="breadcrumb-arrow" class="text-slate-400 text-xs hidden"><i class="fa-solid fa-chevron-right"></i></span>
-                    <span id="breadcrumb-student" class="text-xs bg-teal-50 text-teal-800 font-bold px-2.5 py-0.5 rounded-full border border-teal-100 hidden"></span>
-                </div>
+            
+            <!-- Global Header -->
+            <header class="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between flex-shrink-0 z-20 no-print shadow-sm">
                 <div class="flex items-center gap-3">
-                    <button onclick="manualRefreshData()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs px-3.5 py-2 rounded-xl border border-emerald-200 flex items-center gap-1.5 transition-all">
-                        <i class="fa-solid fa-arrows-rotate animate-hover"></i> รีเฟรชข้อมูลล่าสุด
+                    <h2 class="text-base md:text-lg font-extrabold text-slate-800 tracking-tight" id="main-view-title">แดชบอร์ดผู้สอน</h2>
+                    <span id="breadcrumb-arrow" class="text-slate-400 text-xs hidden"><i class="fa-solid fa-chevron-right"></i></span>
+                    <span id="breadcrumb-student" class="text-xs bg-teal-50 text-teal-800 font-bold px-3 py-1 rounded-full border border-teal-100/60 shadow-sm hidden">ณัฐดนัย สมบูรณ์</span>
+                </div>
+
+                <!-- Header Actions Menu -->
+                <div class="flex items-center gap-3">
+                    <!-- Status Cloud Indicator -->
+                    <div id="cloud-sync-status" class="hidden sm:flex items-center gap-1.5 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/50 px-2.5 py-1 rounded-xl">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        เชื่อมต่อแบบโลคอล
+                    </div>
+
+                    <!-- Notification Dropdown -->
+                    <div class="relative">
+                        <button onclick="toggleNotifications()" class="p-2.5 text-slate-500 hover:text-teal-600 hover:bg-slate-50 rounded-xl transition-all relative">
+                            <i class="fa-regular fa-bell text-lg"></i>
+                            <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-white"></span>
+                        </button>
+                        
+                        <!-- Mini Notification Dialog -->
+                        <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2.5 z-50 text-xs">
+                            <div class="px-4 py-2 border-b border-slate-100 font-bold text-slate-800 flex justify-between items-center">
+                                <span class="text-xs">การแจ้งเตือนระบบ</span>
+                                <span class="text-[10px] text-teal-600 cursor-pointer font-bold hover:underline">อ่านทั้งหมด</span>
+                            </div>
+                            <div class="divide-y divide-slate-50 max-h-64 overflow-y-auto">
+                                <div class="px-4 py-3 hover:bg-slate-50 transition-colors">
+                                    <p class="font-bold text-slate-800 text-[11px]">อัปโหลดซอร์สโค้ดวิทยานิพนธ์ใหม่</p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5">เอธาน เฉิน ส่งไฟล์ "โมเดลจำแนกภาพถ่ายทางการแพทย์ด้วย CNN"</p>
+                                    <span class="text-[9px] text-teal-600 font-bold mt-1 block">2 นาทีที่แล้ว</span>
+                                </div>
+                                <div class="px-4 py-3 hover:bg-slate-50 transition-colors">
+                                    <p class="font-bold text-slate-800 text-[11px]">AI ตรวจวิเคราะห์สถาปัตยกรรมเสร็จสิ้น</p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5">ระบบ "Query Optimization & DB Sharding" ได้รับการให้คะแนนแล้ว</p>
+                                    <span class="text-[9px] text-teal-600 font-bold mt-1 block">1 ชั่วโมงที่แล้ว</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PDF Print/Export -->
+                    <button onclick="triggerPrintExport()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all border border-teal-700/20 shadow-md shadow-teal-600/10 hover:shadow-teal-600/20">
+                        <i class="fa-solid fa-file-pdf text-sm"></i>
+                        <span class="hidden sm:inline">ส่งออกรายงาน PDF</span>
                     </button>
+
+                    <!-- Instructor Info Panel -->
+                    <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200 hidden sm:flex">
+                        <img src="https://placehold.co/100x100/0f766e/ffffff?text=CS" alt="Sarah Mini Profile" class="w-8 h-8 rounded-lg object-cover border border-slate-200">
+                        <span class="text-xs font-bold text-slate-700 hidden lg:inline">ว่าที่ร้อยตรีศิวะพล มุสิกุล</span>
+                    </div>
                 </div>
             </header>
 
+            <!-- VIEW 1: MAIN HOME/DASHBOARD VIEW -->
             <div id="view-dashboard" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 fade-in-view">
+                
+                <!-- Welcome Banner & Quick Action Cards Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                    <div onclick="openCreateModal()" class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:border-teal-500 hover:shadow-premium group transition-all min-h-[180px]">
-                        <div class="bg-teal-50 text-teal-600 p-3 rounded-xl mb-3 group-hover:scale-105 transition-transform"><i class="fa-solid fa-plus text-lg"></i></div>
-                        <h3 class="text-xs font-extrabold text-slate-800">ส่งตรวจชิ้นงานใหม่ด้วย AI</h3>
-                        <p class="text-[11px] text-slate-400 mt-1 max-w-xs">อัปโหลดซอร์สโค้ดโปรแกรมหรือโครงงานเพื่อเรียกใช้การตรวจวิเคราะห์ระดับสูง</p>
+                    <!-- Create New Card -->
+                    <div onclick="openCreateModal()" class="lg:col-span-1 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:border-teal-500 hover:shadow-premium group transition-all duration-300 relative overflow-hidden min-h-[220px]">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-teal-50/20 via-transparent to-transparent pointer-events-none"></div>
+                        <div class="bg-teal-50 text-teal-600 p-4 rounded-2xl group-hover:scale-105 transition-transform duration-300 shadow-inner mb-4">
+                            <i class="fa-solid fa-plus text-xl"></i>
+                        </div>
+                        <h3 class="text-sm font-extrabold text-slate-800">ส่งชิ้นงานคอมพิวเตอร์ใหม่</h3>
+                        <p class="text-[11px] text-slate-500 mt-1.5 max-w-xs leading-relaxed">
+                            อัปโหลดโครงงานพัฒนาซอฟต์แวร์ ซอร์สโค้ด หรือโครงสร้างความสัมพันธ์ระบบเครือข่าย เพื่อประมวลผลผ่านโมเดลสแกนความซับซ้อนของ AI
+                        </p>
                     </div>
 
-                    <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between shadow-premium relative overflow-hidden">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h3 class="text-xs font-extrabold text-slate-800">สถิติรวมการให้คะแนนและการทดสอบ</h3>
-                            <span class="text-[9px] bg-teal-50 text-teal-700 font-bold px-2 py-0.5 rounded-md">Realtime Sheets</span>
+                    <!-- Statistics Card -->
+                    <div class="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between shadow-premium relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+                            <i class="fa-solid fa-robot text-8xl text-teal-600"></i>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 pt-4 text-center">
-                            <div><span id="stat-avg-score" class="block text-xl font-black text-teal-600">–</span><span class="text-[10px] text-slate-400">คะแนนประเมินเฉลี่ย</span></div>
-                            <div class="border-x border-slate-100"><span id="stat-graded-count" class="block text-xl font-black text-teal-600">–</span><span class="text-[10px] text-slate-400">ตรวจสำเร็จ (ชิ้น)</span></div>
-                            <div><span id="stat-pass-rate" class="block text-xl font-black text-amber-500">–</span><span class="text-[10px] text-slate-400">ผ่านเกณฑ์ (>=50%)</span></div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800">ประสิทธิภาพเฉลี่ยสัปดาห์นี้</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">ภาพรวมอัตราการผ่านทดสอบ (Test Pass Rate) และความครบถ้วนของโครงงานคอมพิวเตอร์</p>
+                            </div>
+                            <span class="text-[10px] bg-teal-50 border border-teal-100 px-2.5 py-1 rounded-lg text-teal-700 font-bold">เทอม 1/2026</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-5 text-center">
+                            <div>
+                                <span id="stat-avg-score" class="block text-2xl font-black text-teal-600">–</span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mt-1">คะแนนประเมินเฉลี่ย</span>
+                            </div>
+                            <div class="border-x border-slate-100">
+                                <span id="stat-graded-count" class="block text-2xl font-black text-teal-600">–</span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mt-1">ชิ้นงานที่ตรวจแล้ว</span>
+                            </div>
+                            <div>
+                                <span id="stat-pass-rate" class="block text-2xl font-black text-amber-500">–</span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mt-1">อัตราผ่านเกณฑ์ประเมิน</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-premium">
-                    <div class="p-4 bg-slate-50/50 border-b border-slate-100"><h3 class="font-bold text-slate-800 text-xs">ประวัติการตรวจประเมินล่าสุด</h3></div>
+                <!-- Recent Submissions Table Grid -->
+                <div class="bg-white border border-slate-200/80 rounded-2xl shadow-premium overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="font-extrabold text-slate-800 text-sm md:text-base">ตารางประเมินโครงงานและการพัฒนาล่าสุด</h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">ประเมินความปลอดภัยสอดคล้องตามเกณฑ์วิทยาการคอมพิวเตอร์ อัลกอริทึม และประสิทธิภาพเชิงลึก $O(N)$</p>
+                        </div>
+                        <div class="flex items-center gap-3 w-full md:w-auto">
+                            <!-- Refresh From Live Database Button -->
+                            <button onclick="manualRefreshData()" class="no-print bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fa-solid fa-arrows-rotate text-emerald-600"></i>
+                                รีเฟรชข้อมูลจาก Sheets
+                            </button>
+                            <div class="relative w-full md:w-64">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="search-input" onkeyup="filterAssessments()" placeholder="ค้นชื่อผลงาน, นักศึกษา หรือรหัสย่อ..." class="pl-9 pr-4 py-2 w-full text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 bg-white shadow-inner">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Table Container -->
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-slate-50/70 text-slate-500 font-bold border-b border-slate-100">
-                                    <th class="p-3 pl-5">ชื่อชิ้นงาน / โปรเจกต์</th>
-                                    <th class="p-3">นักศึกษา</th>
-                                    <th class="p-3 text-center">คะแนนสุทธิ / สถานะ</th>
-                                    <th class="p-3 text-right pr-5">เครื่องมือ</th>
+                                <tr class="border-b border-slate-100 bg-slate-50/30 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-4 px-6">ชื่อชิ้นงานวิจัย / โครงงานซอฟต์แวร์</th>
+                                    <th class="py-4 px-6">วันที่วิเคราะห์</th>
+                                    <th class="py-4 px-6">นักศึกษา</th>
+                                    <th class="py-4 px-6 text-center">คะแนนโดยรวม / สถานะ</th>
+                                    <th class="py-4 px-6 text-right">เครื่องมือ</th>
                                 </tr>
                             </thead>
-                            <tbody id="assessments-table-body" class="divide-y divide-slate-100"></tbody>
+                            <tbody id="assessments-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Populated Dynamically via JS -->
+                            </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
+            <!-- VIEW 2: RESULTS & EVALUATION SPLIT PANEL -->
             <div id="view-evaluation" class="hidden flex-1 overflow-hidden flex flex-col lg:flex-row h-full fade-in-view">
-                <div class="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6 flex flex-col gap-4">
-                    <div>
-                        <button onclick="goBackToDashboard()" class="text-xs bg-white border px-3 py-1.5 rounded-xl font-bold text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-arrow-left"></i> กลับแดชบอร์ด</button>
-                    </div>
-                    <div class="bg-white rounded-2xl p-6 border shadow-sm flex-1 flex flex-col min-h-[400px]">
-                        <div class="border-b border-slate-100 pb-4 mb-4">
-                            <h1 id="eval-doc-title" class="text-base font-extrabold text-slate-900"></h1>
-                            <p class="text-xs text-slate-400 mt-1">นักเรียนผู้ส่ง: <span id="eval-student-name" class="font-bold text-slate-600"></span></p>
+                
+                <!-- Left Split Panel: Student Project Preview -->
+                <div class="flex-1 overflow-y-auto border-r border-slate-200/80 bg-slate-50 p-4 md:p-6 flex flex-col gap-4">
+                    <!-- Control / Navigation Strip -->
+                    <div class="flex items-center justify-between no-print gap-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="goBackToDashboard()" class="flex items-center gap-2 text-slate-700 hover:text-white hover:bg-slate-800 font-bold text-xs transition-all bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
+                                <i class="fa-solid fa-arrow-left-long"></i>
+                                กลับหน้าแดชบอร์ด
+                            </button>
+                            <button id="eval-delete-btn" onclick="confirmDeleteCurrentAssessment()" class="flex items-center gap-2 text-rose-600 hover:text-white hover:bg-rose-600 font-bold text-xs transition-all bg-white px-3.5 py-2 rounded-xl border border-rose-200 shadow-sm">
+                                <i class="fa-solid fa-trash-can"></i>
+                                ลบชิ้นงานนี้
+                            </button>
                         </div>
-                        <div id="eval-essay-text" class="text-xs md:text-sm text-slate-700 leading-relaxed space-y-3 whitespace-pre-wrap font-mono bg-slate-50 p-4 rounded-xl border border-slate-200 overflow-auto max-h-[500px]"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-100/60 shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-database text-emerald-600"></i> ข้อมูลจริงจาก Google Sheets</span>
+                            <span class="text-[10px] text-teal-800 font-bold bg-teal-50 px-3.5 py-1.5 rounded-full border border-teal-100/60 shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-code text-teal-600"></i> โหมดสแกนสถาปัตยกรรม</span>
+                        </div>
                     </div>
-                </div>
 
-                <div class="w-full lg:w-96 bg-white overflow-y-auto border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col flex-shrink-0">
-                    <div class="p-5 bg-slate-50/50 flex flex-col items-center border-b text-center gap-3">
-                        <span class="text-[9px] font-bold tracking-widest uppercase text-teal-700"><i class="fa-solid fa-robot"></i> AI Evaluation Gauge</span>
-                        <div class="relative w-28 h-28">
-                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="8" fill="transparent"/>
-                                <circle id="gauge-progress" cx="50" cy="50" r="42" stroke="#0d9488" stroke-width="8" fill="transparent" stroke-dasharray="263.89" stroke-dashoffset="263.89" class="gauge-circle"/>
-                            </svg>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span class="text-[9px] text-slate-400 font-bold">สรุปคะแนน</span>
-                                <span id="gauge-score-text" class="text-base font-black text-slate-800">0/100</span>
+                    <!-- Student Essay/Code Work Sheet Document -->
+                    <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/40 p-6 md:p-8 border border-slate-200/60 flex-1 min-h-[500px] flex flex-col">
+                        <!-- Header Meta Info -->
+                        <div class="border-b border-slate-100 pb-5 mb-5">
+                            <div class="flex flex-col sm:flex-row justify-between items-start gap-4">
+                                <div>
+                                    <h1 id="eval-doc-title" class="text-base md:text-lg font-extrabold text-slate-900 leading-snug">สถาปัตยกรรม Microservices และคิวรีฐานข้อมูลประสิทธิภาพสูง</h1>
+                                    <p class="text-xs text-slate-500 mt-1">ผู้ส่งโครงงาน: <span id="eval-student-name" class="font-bold text-slate-700">สุชาดา มาร์ติเนซ</span></p>
+                                    <a id="eval-file-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1 hover:bg-teal-100 transition-colors">
+                                        <i class="fa-solid fa-paperclip"></i>
+                                        <span id="eval-file-name"></span>
+                                    </a>
+                                </div>
+                                <span class="text-[10px] font-mono text-slate-400 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">ID: PROJ-COMP-2026</span>
                             </div>
                         </div>
+
+                        <!-- Main Text Body Container -->
+                        <div id="eval-essay-text" class="prose prose-teal text-slate-700 leading-relaxed text-xs md:text-sm flex-1 space-y-4 font-normal">
+                            <!-- Populated Dynamically via JS -->
+                        </div>
                     </div>
-                    <div class="p-4 space-y-3" id="criteria-accordion-container"></div>
+                </div>
+
+                <!-- Right Split Panel: AI Results & Criteria Breakdown -->
+                <div class="w-full lg:w-[460px] xl:w-[520px] bg-white overflow-y-auto border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col divide-y divide-slate-100 no-print flex-shrink-0">
+                    
+                    <!-- AI Gauge Meter Visualization -->
+                    <div class="p-6 bg-slate-50/50 flex flex-col items-center justify-center text-center gap-4">
+                        <div class="self-start text-[10px] font-extrabold uppercase tracking-widest text-teal-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-robot text-teal-600"></i> วิเคราะห์โครงสร้างโดยระบบ AI
+                        </div>
+
+                        <!-- Progress Circle -->
+                        <div class="relative flex items-center justify-center h-36 w-36 mt-2">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="42" stroke="#f1f5f9" stroke-width="8" fill="transparent" />
+                                <circle id="gauge-progress" cx="50" cy="50" r="42" stroke="#0d9488" stroke-width="8" fill="transparent"
+                                        stroke-dasharray="263.89" stroke-dashoffset="263.89" class="gauge-circle" />
+                            </svg>
+                            <!-- Score Display Text inside circle -->
+                            <div class="absolute flex flex-col items-center">
+                                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">คะแนนรวมสถาปัตย์</span>
+                                <span id="gauge-score-text" class="text-2xl font-black text-slate-800 tracking-tight mt-0.5">82<span class="text-xs text-slate-400">/100</span></span>
+                            </div>
+                        </div>
+
+                        <p class="text-[10px] text-slate-500 max-w-xs mt-1 leading-relaxed">
+                            เกรดเฉลี่ยคำนวณตามมาตรฐานโครงสร้างฐานข้อมูล Clean Code และการเลือกออกแบบความมั่นคงของสถาปัตยกรรมโครงงาน
+                        </p>
+                    </div>
+
+                    <!-- Scores & Recommendations Accordion Panel -->
+                    <div class="p-5 space-y-4">
+                        <h4 class="font-extrabold text-slate-800 text-xs md:text-sm flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-list-check text-teal-600"></i> คะแนนเจาะลึกวิเคราะห์ตามเกณฑ์รูบิก
+                        </h4>
+
+                        <div class="space-y-3" id="criteria-accordion-container">
+                            <!-- Accordion Items Populated dynamically via JS -->
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div id="view-rubrics" class="hidden flex-1 overflow-y-auto p-4 md:p-6 space-y-4 fade-in-view">
-                <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-sm">คลังและมาตรฐานเกณฑ์รูบิกประเมินผล</h3></div>
-                <div id="rubrics-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <!-- VIEW 3: RUBRICS LIBRARY VIEW -->
+            <div id="view-rubrics" class="hidden flex-1 overflow-y-auto p-4 md:p-6 space-y-6 fade-in-view">
+                <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-premium">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="text-base md:text-lg font-extrabold text-slate-800 mb-1">คลังเกณฑ์การให้คะแนนคอมพิวเตอร์ (Rubrics Library)</h3>
+                            <p class="text-xs text-slate-500">ปรับแต่งสเปกคะแนนเต็มตามแต่ละคุณลักษณะโครงสร้าง เช่น ประสิทธิภาพการเขียนโปรแกรมและการจัดการระบบ</p>
+                        </div>
+                        <button onclick="openRubricModal()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-md shadow-teal-600/10">
+                            <i class="fa-solid fa-plus"></i>
+                            สร้างเกณฑ์ประเมินใหม่
+                        </button>
+                    </div>
+
+                    <!-- Interactive Rubrics Grid -->
+                    <div id="rubrics-grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
             </div>
 
-            <div id="view-settings" class="hidden flex-1 overflow-y-auto p-4 md:p-6 space-y-4 fade-in-view">
-                <div class="bg-white border rounded-2xl p-5 shadow-premium max-w-xl">
-                    <h3 class="font-bold text-sm text-slate-800 mb-4">เชื่อมโยงคอร์สและเว็บบล็อกระบบฐานข้อมูล</h3>
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Google Apps Script Web App Endpoint URL</label>
-                            <input type="url" id="settings-gas-url" class="w-full text-xs border rounded-xl p-3 bg-slate-50 focus:outline-none">
+            <!-- VIEW 4: SYSTEM SETTINGS VIEW -->
+            <div id="view-settings" class="hidden flex-1 overflow-y-auto p-4 md:p-6 space-y-6 fade-in-view">
+                <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-premium max-w-3xl">
+                    <h3 class="text-base md:text-lg font-extrabold text-slate-800 mb-1.5">ตั้งค่าพารามิเตอร์การวิเคราะห์ซอร์สโค้ด</h3>
+                    <p class="text-xs text-slate-500 mb-6 font-medium">จัดการระดับความเข้มงวด มาตรฐานการประเมินสถาปัตยกรรมคอมพิวเตอร์ และการเชื่อมต่อคลาวด์/GitHub Pages</p>
+                    
+                    <div class="space-y-6">
+                        <!-- Google Sheets Database Connection panel -->
+                        <div class="border-t border-slate-100 pt-5">
+                            <h4 class="text-xs font-black text-emerald-800 uppercase mb-3 tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-database text-emerald-600"></i> การเชื่อมต่อฐานข้อมูลจริง (Google Sheets ผ่าน Apps Script)
+                            </h4>
+                            <p class="text-[11px] text-slate-500 mb-4">
+                                ข้อมูลเกณฑ์ประเมินและผลคะแนนทั้งหมดของระบบนี้เก็บอยู่ใน Google Sheets จริง ผ่าน Google Apps Script Web App — ไม่มีการเก็บข้อมูลจำลองไว้ในเบราว์เซอร์อีกต่อไป ระบบ AI ตรวจให้คะแนนจะเรียกใช้ Gemini API จริงผ่านเซิร์ฟเวอร์ Apps Script (คีย์ API เก็บไว้อย่างปลอดภัยฝั่งเซิร์ฟเวอร์ ไม่หลุดมาที่เบราว์เซอร์)
+                            </p>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Google Apps Script Web App URL (ฐานข้อมูลหลักของระบบ)</label>
+                                    <input type="url" id="settings-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none bg-white">
+                                    <p class="text-[9px] text-slate-400 mt-1">คัดลอก Web App URL ที่ได้จากการ Deploy Apps Script (Code.gs) มาวางที่นี่ — ดูขั้นตอนเต็มในไฟล์ SETUP.md ที่แนบมา</p>
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex gap-2 justify-end">
-                            <button onclick="testGASConnection()" class="bg-slate-100 text-slate-700 text-xs px-4 py-2 rounded-xl font-bold">ทดสอบคู่สาย</button>
-                            <button onclick="saveDeploymentSettings()" class="bg-teal-600 text-white text-xs px-4 py-2 rounded-xl font-bold">บันทึกพารามิเตอร์</button>
+
+                        <!-- Gemini API Key section -->
+                        <div class="border-t border-slate-100 pt-5">
+                            <h4 class="text-xs font-black text-amber-700 uppercase mb-3 tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-key text-amber-500"></i> Gemini API Key (สำหรับระบบตรวจ AI)
+                            </h4>
+                            <p class="text-[11px] text-slate-500 mb-3">
+                                Key จะถูกส่งไปเก็บที่ฝั่ง Apps Script (Script Properties) — ไม่ถูกเก็บในเบราว์เซอร์ ขอ key ฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" class="text-teal-600 underline font-bold">aistudio.google.com/apikey</a>
+                            </p>
+                            <div class="flex gap-2 items-start">
+                                <div class="flex-1">
+                                    <input type="password" id="settings-api-key" placeholder="AIza..." autocomplete="off"
+                                        class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:outline-none bg-white font-mono">
+                                    <p class="text-[9px] text-slate-400 mt-1">เริ่มต้นด้วย <code class="bg-slate-100 px-1 rounded">AIza</code> — ถ้าขึ้น error 403 ให้ตรวจสอบว่า Gemini API ถูก enable ในโปรเจกต์แล้ว</p>
+                                </div>
+                                <button onclick="saveApiKey()" class="flex-shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all flex items-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i> บันทึก Key
+                                </button>
+                            </div>
+                            <div id="api-key-status" class="hidden mt-2 text-[11px] font-semibold rounded-lg px-3 py-2"></div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-5">
+                            <label class="block text-[10px] font-black text-slate-700 uppercase mb-2 tracking-wider">โมเดล AI ที่ใช้ตรวจ (กำหนดใน Code.gs)</label>
+                            <select class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none bg-white">
+                                <option>Gemini 2.5 Flash — ใช้งานอยู่ (free tier, แนะนำ)</option>
+                                <option>Gemini 3.5 Flash — ดีกว่า แต่แพงกว่า (เปลี่ยนใน GEMINI_MODEL ของ Code.gs)</option>
+                            </select>
+                            <p class="text-[9px] text-slate-400 mt-1.5">เปลี่ยนโมเดลได้โดยแก้ค่า <code class="bg-slate-100 px-1 rounded">GEMINI_MODEL</code> ที่บรรทัดบนสุดของ Code.gs แล้ว Deploy ใหม่ — <span class="text-rose-500 font-bold">gemini-2.0-flash ถูกปิดให้บริการแล้ว (1 มิ.ย. 2026)</span></p>
+                        </div>
+                        <div class="border-t border-slate-100 pt-5">
+                            <label class="block text-[10px] font-black text-slate-700 uppercase mb-3 tracking-wider">ระดับความเข้มงวดในการตรวจคุณภาพโค้ด</label>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <button class="p-3 border rounded-xl text-center text-xs font-bold border-slate-200 hover:border-teal-500 transition-colors bg-white">โหมดส่งเสริมการพัฒนา (เน้นให้คำแนะแนวทาง)</button>
+                                <button class="p-3 border rounded-xl text-center text-xs font-bold border-teal-500 bg-teal-50/50 text-teal-700 shadow-sm">เกณฑ์มาตรฐานสากล (สากล & สมดุล)</button>
+                                <button class="p-3 border rounded-xl text-center text-xs font-bold border-slate-200 hover:border-teal-500 transition-colors bg-white">เกณฑ์วิศวกรซอฟต์แวร์ระดับองค์กร (เน้น Security)</button>
+                            </div>
+                        </div>
+                        <div class="border-t border-slate-100 pt-5 flex justify-end gap-3">
+                            <button onclick="testGASConnection()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs px-4 py-2.5 rounded-xl transition-all">ทดสอบเชื่อมต่อฐานข้อมูล</button>
+                            <button onclick="saveDeploymentSettings()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all">บันทึกพารามิเตอร์</button>
                         </div>
                     </div>
                 </div>
@@ -193,251 +545,1279 @@
         </main>
     </div>
 
-    <div id="create-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl border max-w-md w-full p-6 shadow-2xl relative">
-            <h3 class="text-sm font-extrabold text-slate-900 mb-4">ส่งงานตรวจวิเคราะห์คอมพิวเตอร์ใหม่</h3>
-            <form id="create-assessment-form" onsubmit="submitNewAssessment(event)" class="space-y-3">
-                <div><label class="block text-[10px] font-bold text-slate-500 mb-1">ชื่อวิทยานิพนธ์/ชิ้นงานซอฟต์แวร์</label><input type="text" id="form-title" required class="w-full border text-xs rounded-xl p-2.5 focus:outline-none"></div>
-                <div><label class="block text-[10px] font-bold text-slate-500 mb-1">ชื่อ-นามสกุล นักศึกษา</label><input type="text" id="form-student" required class="w-full border text-xs rounded-xl p-2.5 focus:outline-none"></div>
+    <!-- MODAL 1: SUBMIT ASSESSMENT MODAL (image_412829.png elements integrated) -->
+    <div id="create-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 max-w-xl w-full p-6 shadow-2xl relative">
+            <button onclick="closeCreateModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-base md:text-lg font-extrabold text-slate-900 mb-1.5">ส่งชิ้นงานคอมพิวเตอร์/โค้ดพัฒนาโครงสร้างใหม่</h3>
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">กรอกข้อมูลระบบ และเลือกหมวดหมู่เกณฑ์ประเมินที่ตรงกับประเภทผลงาน เพื่อส่งให้เอ็นจิ้น AI ดำเนินการวิเคราะห์โครงสร้างข้อมูล</p>
+            
+            <form id="create-assessment-form" onsubmit="submitNewAssessment(event)" class="space-y-4">
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-500 mb-1">เลือกชุดเกณฑ์รูบิกสแกน</label>
-                    <select id="form-rubric-key" required class="w-full border text-xs rounded-xl p-2.5 bg-white focus:outline-none"></select>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">ชื่อผลงาน / หัวข้อวิทยานิพนธ์วิจัย</label>
+                    <input type="text" id="form-title" required placeholder="เช่น การวิเคราะห์อัลกอริทึมจำแนกความผิดปกติด้วยแนวคิดคอมพิวเตอร์ประสิทธิภาพสูง" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
                 </div>
-                <div><label class="block text-[10px] font-bold text-slate-500 mb-1">วางโค้ดโปรแกรมหรือรายงานข้อความคอมพิวเตอร์ที่นี่</label><textarea id="form-content" required rows="6" class="w-full border text-xs rounded-xl p-2.5 font-mono focus:outline-none"></textarea></div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 border rounded-xl text-xs text-slate-500">ยกเลิก</button>
-                    <button type="submit" id="submit-btn" class="px-4 py-2 bg-teal-600 text-white font-bold text-xs rounded-xl">ส่งตรวจด้วย Gemini AI</button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">ชื่อนักศึกษาผู้พัฒนา</label>
+                        <input type="text" id="form-student" required placeholder="เช่น อภิสิทธิ์ วงศ์วิริยะ" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">หมวดหมู่เกณฑ์ประเมิน (RUBRIC) - ตามรูปแบบในรูปภาพ image_412829.png</label>
+                        <select id="form-rubric" class="w-full text-xs border-2 border-teal-500 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:outline-none bg-white font-semibold text-teal-800 shadow-sm cursor-pointer">
+                            <!-- Populated Dynamically with Computer-themed items -->
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">เนื้อหา / คำอธิบายโครงสร้างซอร์สโค้ด / สรุปความต้องการระบบ</label>
+                    <textarea id="form-text" rows="5" placeholder="วางบทวิเคราะห์ โค้ดของระบบ หรือสรุปความก้าวหน้าโครงงานระบบเทคโนโลยีลงที่นี่... (ไม่บังคับถ้ามีการแนบไฟล์)" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm leading-relaxed"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">แนบไฟล์ชิ้นงาน (ไม่บังคับ) — รองรับไฟล์ข้อความ/โค้ด, รูปภาพ, และ PDF</label>
+                    <input type="file" id="form-file" accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.hpp,.cs,.go,.rb,.php,.html,.htm,.css,.json,.xml,.sql,.sh,.yaml,.yml,.csv,image/*,application/pdf" onchange="handleFileSelect(event)" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm bg-white cursor-pointer">
+                    <div id="file-selected-info" class="hidden mt-2 flex items-center justify-between bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
+                        <span class="text-[11px] font-semibold text-teal-800 flex items-center gap-1.5 truncate">
+                            <i class="fa-solid fa-paperclip"></i>
+                            <span id="file-selected-name" class="truncate"></span>
+                        </span>
+                        <button type="button" onclick="clearSelectedFile()" class="text-teal-500 hover:text-teal-700 flex-shrink-0 ml-2">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1.5">ไฟล์ข้อความ/โค้ดจะถูกอ่านเนื้อหาแล้วต่อกับช่องด้านบน ส่วนรูปภาพและ PDF จะถูกส่งให้ AI วิเคราะห์ภาพโดยตรง — ไฟล์ทั้งหมดจะถูกเก็บสำเนาไว้ใน Google Drive</p>
+                </div>
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 transition-colors">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-colors">ส่งตรวจประเมินด้วย AI</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="highlight-popover" class="hidden absolute z-50 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 max-w-xs text-xs">
-        <p class="font-bold text-teal-700 mb-1"><i class="fa-solid fa-wand-magic-sparkles"></i> คำแนะนำระบบความปลอดภัย AI</p>
-        <p id="popover-text" class="text-slate-600 leading-normal"></p>
+    <!-- MODAL 2: CREATE / EDIT RUBRICS AND MAX SCORE CONFIGURATION -->
+    <div id="rubric-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 max-w-2xl w-full p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
+            <button onclick="closeRubricModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 id="rubric-modal-title" class="text-base md:text-lg font-extrabold text-slate-900 mb-1.5">จัดการเกณฑ์ประเมินคอมพิวเตอร์และระดับคะแนนเต็ม</h3>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">กำหนดรหัสวิชา หมวดหมู่หลัก และเพิ่มเกณฑ์รายข้อย่อยพร้อมกำหนดคะแนนเต็มเพื่อประเมินความถูกต้องตามมาตรฐานวิชาการ</p>
+            
+            <form id="rubric-form" onsubmit="submitRubricForm(event)" class="space-y-4 overflow-y-auto pr-1 flex-1">
+                <input type="hidden" id="rubric-edit-id" value="">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">รหัสอ้างอิงหมวดหมู่เกณฑ์ (เช่น DB Architecture)</label>
+                        <input type="text" id="rubric-key" required placeholder="เช่น Security, Algorithms" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">ชื่อเกณฑ์และมาตรฐานหลัก</label>
+                        <input type="text" id="rubric-name" required placeholder="เช่น เกณฑ์ประเมินความมั่นคงระบบคลาวด์" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">คำอธิบายโครงสร้างเป้าหมาย</label>
+                    <textarea id="rubric-desc" required rows="2" placeholder="รายละเอียดที่ต้องการตรวจวัด เช่น วิเคราะห์ช่องโหว่ความเสี่ยงระดับ API..." class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm"></textarea>
+                </div>
+
+                <!-- Divisor + Formula Preview -->
+                <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex items-center gap-2 flex-1">
+                        <i class="fa-solid fa-divide text-amber-500 text-sm flex-shrink-0"></i>
+                        <div class="flex-1">
+                            <label class="block text-[9px] font-extrabold text-amber-800 uppercase tracking-wider mb-1">ตัวหารคะแนน (หารผลรวมดิบเพื่อได้คะแนนจริง)</label>
+                            <input type="number" id="rubric-divisor" min="1" max="1000" value="2" oninput="calculateModalTotalScore()" required
+                                class="w-24 text-sm border border-amber-300 rounded-lg p-2 text-center font-black focus:ring-1 focus:ring-amber-500 focus:outline-none bg-white text-amber-900">
+                        </div>
+                    </div>
+                    <div class="bg-white border border-amber-200 rounded-xl px-4 py-2.5 text-center flex-shrink-0">
+                        <div class="text-[9px] text-amber-600 font-extrabold uppercase tracking-wider mb-1">ตัวอย่างสูตร</div>
+                        <div class="text-xs font-bold text-slate-700" id="modal-formula-preview">ผลรวมดิบ ÷ 2</div>
+                        <div class="text-[9px] text-slate-400 mt-0.5" id="modal-formula-example">= คะแนนจริง</div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <label class="block text-[10px] font-black text-teal-800 uppercase tracking-wider"><i class="fa-solid fa-list-check mr-1.5"></i> รายชื่อเกณฑ์ย่อยและคะแนนดิบเต็ม</label>
+                        <button type="button" onclick="addCriteriaRow()" class="text-teal-600 hover:text-teal-700 text-xs font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-circle-plus"></i> เพิ่มเกณฑ์ย่อย
+                        </button>
+                    </div>
+
+                    <!-- Dynamic Criteria Rows Container -->
+                    <div id="modal-criteria-container" class="space-y-3">
+                        <!-- Dynamic criteria inputs go here -->
+                    </div>
+
+                    <!-- Live Total Score Summary -->
+                    <div class="mt-4 bg-teal-50 border border-teal-100/60 rounded-xl p-3 flex justify-between items-center text-xs font-semibold">
+                        <span class="text-teal-950">ผลรวมคะแนนดิบเต็ม → คะแนนจริงเต็ม:</span>
+                        <span id="modal-computed-total-score" class="font-black text-teal-700 text-sm flex items-center gap-1">0 คะแนน</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100 sticky bottom-0 bg-white">
+                    <button type="button" onclick="closeRubricModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 transition-colors">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-teal-600/15">บันทึกข้อมูลเกณฑ์</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI HIGHLIGHT DETAILED TOOLTIP POPOVER -->
+    <div id="highlight-popover" class="hidden absolute z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 max-w-xs transition-all duration-200 text-xs">
+        <div class="flex items-start gap-2.5 mb-2.5">
+            <span class="bg-teal-50 text-teal-600 p-2 rounded-xl flex-shrink-0 flex items-center justify-center shadow-inner">
+                <i class="fa-solid fa-bug-slash text-xs"></i>
+            </span>
+            <div>
+                <span class="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest block">คำแนะนำข้อสังเกตจาก AI</span>
+                <p id="popover-text" class="font-medium text-slate-800 leading-relaxed mt-0.5"></p>
+            </div>
+        </div>
+        <div class="mt-3.5 flex justify-end gap-2 border-t border-slate-100 pt-2.5">
+            <button onclick="closePopover()" class="px-2.5 py-1.5 text-[10px] font-bold text-slate-500 hover:text-slate-800 rounded-lg">ปิด</button>
+            <button onclick="applyPopoverSuggestion()" class="px-3 py-1.5 text-[10px] font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-sm">ยอมรับเพื่อ Refactor โค้ด</button>
+        </div>
     </div>
 
     <script>
+        /* =========================================
+           GOOGLE APPS SCRIPT API CLIENT (REAL DATABASE)
+           =========================================
+           ฐานข้อมูลจริงทั้งหมด (เกณฑ์รูบิก + ผลการประเมิน) ถูกเก็บไว้ใน
+           Google Sheets และเข้าถึงผ่าน Google Apps Script Web App
+           ดูวิธีติดตั้งฉบับเต็มได้ในไฟล์ SETUP.md / Code.gs
+        */
+        const GASClient = {
+            getUrl() {
+                return localStorage.getItem('gradeai_gas_url') || '';
+            },
+            async get(action) {
+                const url = this.getUrl();
+                if (!url) throw new Error('NO_URL');
+                const res = await fetch(`${url}?action=${encodeURIComponent(action)}`, { method: 'GET' });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error(data.message || 'GAS GET error');
+                return data.data;
+            },
+            async post(action, payload) {
+                const url = this.getUrl();
+                if (!url) throw new Error('NO_URL');
+                // ใช้ text/plain เพื่อให้เบราว์เซอร์ส่งเป็น "simple request"
+                // (ไม่ทำ CORS preflight ด้วย OPTIONS) เพราะ Apps Script Web App
+                // ไม่รองรับ OPTIONS — ฝั่ง Code.gs จะ JSON.parse(e.postData.contents) เองอยู่แล้ว
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action, payload })
+                });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error(data.message || 'GAS POST error');
+                return data.data;
+            }
+        };
+
+        /* Live Application State (populated entirely from Google Sheets via GAS) */
         let rubricsData = [];
         let assessments = [];
         let currentAssessmentId = null;
 
-        const GASClient = {
-            async get(action) {
-                const url = localStorage.getItem('gradeai_gas_url');
-                const res = await fetch(`${url}?action=${action}`);
-                return await res.json();
-            },
-            async post(action, data) {
-                const url = localStorage.getItem('gradeai_gas_url');
-                const res = await fetch(url, {
-                    method: 'POST',
-                    body: JSON.stringify({ action, ...data })
-                });
-                return await res.json();
-            }
+        /* Page Onload Setup — boots the real database connection */
+        window.onload = function() {
+            loadDeploymentSettings();
+            initApp();
         };
 
+        function showSetupOverlay(hasCorsError) {
+            document.getElementById('setup-required-overlay').classList.remove('hidden');
+            if (hasCorsError) {
+                document.getElementById('setup-state-nourl').classList.add('hidden');
+                document.getElementById('setup-state-cors').classList.remove('hidden');
+                // sync URL into CORS input too
+                const url = localStorage.getItem('gradeai_gas_url') || '';
+                document.getElementById('setup-gas-url-input-cors').value = url;
+            } else {
+                document.getElementById('setup-state-nourl').classList.remove('hidden');
+                document.getElementById('setup-state-cors').classList.add('hidden');
+            }
+        }
+
         async function initApp() {
-            const url = localStorage.getItem('gradeai_gas_url');
-            if(!url) {
+            const gasUrl = GASClient.getUrl();
+
+            if (!gasUrl) {
                 document.getElementById('loading-overlay').classList.add('hidden');
-                document.getElementById('setup-required-overlay').classList.remove('hidden');
+                showSetupOverlay(false);
                 return;
             }
-            document.getElementById('settings-gas-url').value = url;
+
             try {
-                const res = await GASClient.get('getall');
-                rubricsData = res.rubrics || [];
-                assessments = res.assessments || [];
+                const data = await GASClient.get('getall');
+                rubricsData = data.rubrics || [];
+                assessments = data.assessments || [];
+                currentAssessmentId = assessments.length > 0 ? assessments[0].id : null;
+
                 renderAssessmentsTable();
-                renderDashboardStats();
+                renderRubricsGrid();
                 populateRubricsDropdowns();
+                switchSidebarTab('dashboard');
+                updateCloudIndicator();
+
                 document.getElementById('loading-overlay').classList.add('hidden');
                 document.getElementById('setup-required-overlay').classList.add('hidden');
-            } catch(e) {
-                triggerToast('การดึงข้อมูลผิดพลาด กรุณาเช็กสิทธิ์และสถานะ Web App URL', 'error');
+
+                if (window.MathJax) {
+                    MathJax.typesetPromise();
+                }
+            } catch (err) {
+                console.error(err);
                 document.getElementById('loading-overlay').classList.add('hidden');
-                document.getElementById('setup-required-overlay').classList.remove('hidden');
+                // ตรวจว่าเป็น CORS/network error หรือเปล่า
+                const isCors = err.message && (
+                    err.message.includes('fetch') ||
+                    err.message.includes('Failed') ||
+                    err.message.includes('NetworkError') ||
+                    err.message.includes('CORS')
+                );
+                showSetupOverlay(isCors);
+                if (!isCors) {
+                    triggerToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+                }
             }
+        }
+
+        async function retryConnection() {
+            const newUrl = document.getElementById('setup-gas-url-input-cors').value.trim();
+            if (newUrl && newUrl.startsWith('https://')) {
+                localStorage.setItem('gradeai_gas_url', newUrl);
+                document.getElementById('settings-gas-url').value = newUrl;
+                updateCloudIndicator();
+            }
+            document.getElementById('setup-required-overlay').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            await initApp();
+        }
+
+        /* Used by the setup-required overlay on first run */
+        function saveInitialGasUrl() {
+            const url = document.getElementById('setup-gas-url-input').value.trim();
+            if (!url) {
+                triggerToast('กรุณาระบุ Google Apps Script Web App URL', 'error');
+                return;
+            }
+            localStorage.setItem('gradeai_gas_url', url);
+            document.getElementById('settings-gas-url').value = url;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            document.getElementById('setup-required-overlay').classList.add('hidden');
+            initApp();
+        }
+
+        /* Reload all data fresh from Google Sheets (used after create/update/delete) */
+        async function refreshAllData() {
+            const data = await GASClient.get('getall');
+            rubricsData = data.rubrics || [];
+            assessments = data.assessments || [];
+        }
+
+        /* Render Recent Submissions Table */
+        /* Compute and render real-time dashboard statistics from live assessment data */
+        function renderDashboardStats() {
+            // นับเฉพาะที่ตรวจสำเร็จ (Graded) เท่านั้นในสถิติ — Failed (API error) ไม่นับเป็นคะแนน
+            const gradedOnly = assessments.filter(a => a.status === 'Graded');
+            const failedCount = assessments.filter(a => a.status === 'Failed').length;
+            const avgEl = document.getElementById('stat-avg-score');
+            const countEl = document.getElementById('stat-graded-count');
+            const passEl = document.getElementById('stat-pass-rate');
+            if (!avgEl || !countEl || !passEl) return;
+
+            if (gradedOnly.length === 0) {
+                avgEl.textContent = '–';
+                countEl.textContent = failedCount > 0 ? `0 ชิ้นงาน (${failedCount} ตรวจไม่สำเร็จ)` : '0 ชิ้นงาน';
+                passEl.textContent = '–';
+                return;
+            }
+
+            let totalPercent = 0;
+            let passedCount = 0;
+            const passThreshold = 50;
+
+            gradedOnly.forEach(item => {
+                const rubric = rubricsData.find(r => r.key === item.rubricKey);
+                const maxTotal = rubric ? rubric.criteria.reduce((s, c) => s + c.max, 0) : 100;
+                const pct = maxTotal > 0 ? (item.score / maxTotal) * 100 : 0;
+                totalPercent += pct;
+                if (pct >= passThreshold) passedCount++;
+            });
+
+            const displayCount = failedCount > 0
+                ? `${gradedOnly.length} ชิ้นงาน (+${failedCount} ตรวจไม่สำเร็จ)`
+                : `${gradedOnly.length} ชิ้นงาน`;
+            avgEl.textContent = (totalPercent / gradedOnly.length).toFixed(1) + '%';
+            countEl.textContent = displayCount;
+            passEl.textContent = Math.round((passedCount / gradedOnly.length) * 100) + '%';
         }
 
         function renderAssessmentsTable() {
             const tbody = document.getElementById('assessments-table-body');
             tbody.innerHTML = '';
-            if(assessments.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="text-center p-8 text-slate-400">ยังไม่มีข้อมูลผลการส่งตรวจในระบบสถาปัตยกรรม Sheets</td></tr>`;
+            renderDashboardStats();
+
+            if (assessments.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-slate-400">
+                            <i class="fa-solid fa-inbox text-2xl mb-2.5 block"></i>
+                            <p class="text-xs font-semibold">ยังไม่มีผลการประเมินในฐานข้อมูล ลองส่งชิ้นงานใหม่เพื่อให้ AI ตรวจประเมิน</p>
+                        </td>
+                    </tr>
+                `;
                 return;
             }
+
             assessments.forEach(item => {
+                let statusBadge = '';
+                let scoreText = '';
+                
+                const rubric = rubricsData.find(r => r.key === item.rubricKey);
+                const maxTotal = rubric ? rubric.criteria.reduce((sum, c) => sum + c.max, 0) : 100;
+
+                if (item.status === 'Graded') {
+                    const percentage = maxTotal > 0 ? (item.score / maxTotal) * 100 : 0;
+                    const passThreshold = 50; // ผ่านเกณฑ์ขั้นต่ำ 50% ของคะแนนดิบ
+                    if (percentage >= passThreshold) {
+                        statusBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/50 shadow-xs"><i class="fa-solid fa-circle-check text-[8px]"></i> ตรวจสอบแล้ว</span>`;
+                    } else {
+                        statusBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200/50 shadow-xs"><i class="fa-solid fa-triangle-exclamation text-[8px]"></i> ตรวจแล้ว (คะแนนต่ำ)</span>`;
+                    }
+                    const div = rubric ? rubric.divisor || 2 : 2;
+                    const realScore = parseFloat((item.score / div).toFixed(1));
+                    const realMax   = parseFloat((maxTotal / div).toFixed(1));
+                    scoreText = `<span class="font-extrabold text-teal-700 text-sm">${realScore}</span><span class="text-[10px] text-teal-400 font-bold">/${realMax}</span><span class="text-[9px] text-slate-400 ml-1">(ดิบ ${item.score})</span>`;
+                } else if (item.status === 'In Progress') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200/50 shadow-xs"><i class="fa-solid fa-spinner animate-spin text-[8px]"></i> กำลังคอมไพล์</span>`;
+                    scoreText = `<span class="text-[10px] text-slate-400 font-bold">กำลังประมวลผล...</span>`;
+                } else {
+                    // status === 'Failed' — ตรวจไม่สำเร็จ (API error) ไม่ใช่ "ตรวจแล้วได้คะแนนต่ำ"
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200/50 shadow-xs"><i class="fa-solid fa-circle-xmark text-[8px]"></i> ตรวจไม่สำเร็จ</span>`;
+                    scoreText = `<span class="text-[10px] text-slate-400 font-bold italic">— (API error)</span>`;
+                }
+
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50/50 transition-colors";
+                tr.className = `hover:bg-slate-50 transition-colors cursor-pointer ${item.id === currentAssessmentId ? 'bg-teal-50/40' : ''}`;
+                tr.onclick = (e) => {
+                    if (e.target.closest('button')) return;
+                    selectAssessment(item.id);
+                };
+
                 tr.innerHTML = `
-                    <td class="p-3 pl-5 font-bold text-slate-700">${escapeHtml(item.title)}</td>
-                    <td class="p-3 text-slate-500">${escapeHtml(item.student)}</td>
-                    <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] bg-teal-50 text-teal-700 font-bold border border-teal-200">${item.score}/100</span></td>
-                    <td class="p-3 text-right pr-5"><button onclick="viewEvaluationDetail('${item.id}')" class="bg-slate-900 text-white px-3 py-1 rounded-lg hover:bg-teal-600 transition-all">เรียกดูผลลัพธ์</button></td>
+                    <td class="py-4 px-6">
+                        <div class="font-bold text-slate-800 hover:text-teal-700 transition-colors text-xs md:text-sm line-clamp-1">${escapeHtml(item.title)}</div>
+                    </td>
+                    <td class="py-4 px-6 text-[11px] text-slate-400 font-bold">${formatDate(item.date)}</td>
+                    <td class="py-4 px-6 font-bold text-slate-700">${escapeHtml(item.student)}</td>
+                    <td class="py-4 px-6 text-center">
+                        <div class="flex flex-col items-center gap-1">
+                            ${statusBadge}
+                            <div class="mt-0.5">${scoreText}</div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="selectAssessment('${item.id}')" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-teal-600 hover:bg-teal-50 hover:border-teal-300 shadow-sm transition-all flex items-center gap-1">
+                                วิเคราะห์สถาปัตย์ <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                            </button>
+                            <button onclick="confirmDeleteAssessment('${item.id}', '${escapeHtml(item.title)}')" class="p-2 bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 shadow-sm transition-all" title="ลบชิ้นงานนี้">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
-        function renderDashboardStats() {
-            if(!assessments.length) return;
-            const total = assessments.length;
-            const sum = assessments.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
-            const passed = assessments.filter(item => (Number(item.score) || 0) >= 50).length;
-
-            document.getElementById('stat-avg-score').textContent = (sum / total).toFixed(1);
-            document.getElementById('stat-graded-count').textContent = total;
-            document.getElementById('stat-pass-rate').textContent = ((passed / total) * 100).toFixed(0) + '%';
-        }
-
-        function viewEvaluationDetail(id) {
-            const item = assessments.find(a => a.id === id);
-            if(!item) return;
-            currentAssessmentId = id;
-            document.getElementById('view-dashboard').classList.add('hidden');
-            document.getElementById('view-evaluation').classList.remove('hidden');
-            document.getElementById('breadcrumb-arrow').classList.remove('hidden');
-            document.getElementById('breadcrumb-student').classList.remove('hidden');
-            document.getElementById('breadcrumb-student').textContent = `ผู้รับประเมิน: ${item.student}`;
-
-            document.getElementById('eval-doc-title').textContent = item.title;
-            document.getElementById('eval-student-name').textContent = item.student;
-            document.getElementById('eval-essay-text').innerHTML = item.essayText;
-
-            // Gauge Score Configuration
-            document.getElementById('gauge-score-text').textContent = `${item.score}/100`;
-            const perimeter = 263.89;
-            const offset = perimeter - (perimeter * (Math.min(100, item.score) / 100));
-            const progressCircle = document.getElementById('gauge-progress');
-            progressCircle.style.setProperty('--target-offset', offset);
-            progressCircle.style.strokeDashoffset = offset;
-
-            // Criterion Section Render
-            const container = document.getElementById('criteria-accordion-container');
-            container.innerHTML = '';
+        /* Filter lists via search query input */
+        function filterAssessments() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const rows = document.getElementById('assessments-table-body').getElementsByTagName('tr');
             
-            // Render criteria details if stored inside item
-            if(item.criteriaScores) {
-                const criteriaScores = JSON.parse(item.criteriaScores);
-                const criteriaFeedback = JSON.parse(item.criteriaFeedback);
-                criteriaScores.forEach((score, idx) => {
-                    const block = document.createElement('div');
-                    block.className = "p-3 bg-slate-50 border rounded-xl space-y-1";
-                    block.innerHTML = `
-                        <div class="flex justify-between font-bold text-slate-700"><span>เกณฑ์มิติที่ ${idx+1}</span><span class="text-teal-600">${score} คะแนน</span></div>
-                        <p class="text-[11px] text-slate-500 leading-normal">${criteriaFeedback[idx] || 'ไม่มีคอมเมนต์เจาะลึก'}</p>
-                    `;
-                    container.appendChild(block);
-                });
+            for (let i = 0; i < rows.length; i++) {
+                const text = rows[i].textContent.toLowerCase();
+                rows[i].style.display = text.includes(query) ? '' : 'none';
             }
         }
 
-        function showHighlightPopover(e, phrase) {
-            e.stopPropagation();
-            const popover = document.getElementById('highlight-popover');
-            const item = assessments.find(a => a.id === currentAssessmentId);
-            if(!item) return;
-            const feedbackMap = JSON.parse(item.feedbackMap || '{}');
-            document.getElementById('popover-text').textContent = feedbackMap[phrase] || 'ข้อสังเกตความคุ้มค่าโครงสร้างสถาปัตยกรรมระดับซอร์สโค้ดซอฟต์แวร์คอมพิวเตอร์';
-            popover.classList.remove('hidden');
-            popover.style.top = `${e.pageY + 12}px`;
-            popover.style.left = `${Math.min(window.innerWidth - 260, e.pageX)}px`;
+        /* Dynamic view switcher tab routing logic */
+        function switchSidebarTab(tabName) {
+            document.querySelectorAll('.sidebar-tab').forEach(btn => {
+                btn.classList.remove('bg-teal-900/40', 'text-white', 'shadow-md', 'border', 'border-teal-800/30');
+                btn.classList.add('text-slate-400', 'hover:bg-slate-900', 'hover:text-white');
+            });
+
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-evaluation').classList.add('hidden');
+            document.getElementById('view-rubrics').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+
+            document.getElementById('breadcrumb-arrow').classList.add('hidden');
+            document.getElementById('breadcrumb-student').classList.add('hidden');
+
+            if (tabName === 'dashboard') {
+                document.getElementById('nav-dashboard').classList.add('bg-teal-900/40', 'text-white', 'shadow-md', 'border', 'border-teal-800/30');
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                document.getElementById('main-view-title').textContent = 'แดชบอร์ดผู้สอน';
+            } else if (tabName === 'rubrics') {
+                document.getElementById('nav-rubrics').classList.add('bg-teal-900/40', 'text-white', 'shadow-md', 'border', 'border-teal-800/30');
+                document.getElementById('view-rubrics').classList.remove('hidden');
+                document.getElementById('main-view-title').textContent = 'คลังเกณฑ์รูบิก';
+                renderRubricsGrid();
+            } else if (tabName === 'settings') {
+                document.getElementById('nav-settings').classList.add('bg-teal-900/40', 'text-white', 'shadow-md', 'border', 'border-teal-800/30');
+                document.getElementById('view-settings').classList.remove('hidden');
+                document.getElementById('main-view-title').textContent = 'ตั้งค่าระบบประเมิน';
+            }
         }
 
-        document.addEventListener('click', () => document.getElementById('highlight-popover').classList.add('hidden'));
+        function goBackToDashboard() {
+            switchSidebarTab('dashboard');
+            renderAssessmentsTable();
+        }
 
-        function populateRubricsDropdowns() {
-            const select = document.getElementById('form-rubric-key');
-            select.innerHTML = '';
-            rubricsData.forEach(r => {
-                select.innerHTML += `<option value="${r.key}">${r.name}</option>`;
-            });
-            
-            // Render Rubrics Grid Tab View
-            const grid = document.getElementById('rubrics-grid-container');
-            grid.innerHTML = '';
-            rubricsData.forEach(r => {
-                grid.innerHTML += `
-                    <div class="bg-white border p-5 rounded-2xl shadow-sm space-y-2">
-                        <div class="flex justify-between items-start"><h4 class="font-extrabold text-slate-800 text-xs">${escapeHtml(r.name)}</h4><span class="bg-teal-50 text-teal-700 font-mono text-[9px] font-bold px-2 py-0.5 rounded border border-teal-200">${r.key}</span></div>
-                        <p class="text-[11px] text-slate-400">${escapeHtml(r.description)}</p>
+        /* Render Rubrics Grid layout cards */
+        function renderRubricsGrid() {
+            const container = document.getElementById('rubrics-grid-container');
+            container.innerHTML = '';
+
+            rubricsData.forEach(rubric => {
+                const totalScore = rubric.criteria.reduce((sum, item) => sum + item.max, 0);
+                const activeBadge = rubric.isActive 
+                    ? `<span class="font-extrabold text-teal-600 bg-teal-50 px-2 py-1 rounded-lg text-[9px] border border-teal-100">เปิดใช้งาน</span>` 
+                    : `<span class="text-slate-400 bg-slate-100 px-2 py-1 rounded-lg text-[9px]">ปิดใช้งาน</span>`;
+
+                const card = document.createElement('div');
+                card.className = "border border-slate-200 rounded-2xl p-5 bg-white hover:border-teal-500 hover:shadow-premium transition-all flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-[9px] bg-teal-50 text-teal-800 font-black px-2.5 py-1 rounded-lg uppercase tracking-wider">${escapeHtml(rubric.key)}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openRubricModal('${rubric.key}')" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-teal-600 transition-colors" title="แก้ไข">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button onclick="deleteRubric('${rubric.key}')" class="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-colors" title="ลบ">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h4 class="font-extrabold text-slate-800 text-sm line-clamp-1">${escapeHtml(rubric.name)}</h4>
+                        <p class="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed">${escapeHtml(rubric.desc)}</p>
+                    </div>
+                    
+                    <div class="mt-5 flex justify-between items-center border-t border-slate-100 pt-4 text-xs text-slate-500">
+                        <span class="font-bold text-slate-600">${rubric.criteria.length} คุณลักษณะ (<span class="text-teal-600 font-extrabold">${totalScore} ดิบ ÷ ${rubric.divisor || 2} = ${parseFloat((totalScore/(rubric.divisor||2)).toFixed(1))} จริง</span>)</span>
+                        ${activeBadge}
                     </div>
                 `;
+                container.appendChild(card);
             });
+
+            // "Create Rubric" Tile Link inside card loop
+            const addTile = document.createElement('div');
+            addTile.className = "border-2 border-dashed border-slate-300 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:border-teal-500 hover:bg-teal-50/10 transition-colors min-h-[170px]";
+            addTile.onclick = () => openRubricModal();
+            addTile.innerHTML = `
+                <i class="fa-solid fa-circle-plus text-slate-400 text-2xl mb-2.5"></i>
+                <span class="font-extrabold text-xs text-slate-700">เพิ่มเกณฑ์ประเมินประเภทอื่น</span>
+                <p class="text-[10px] text-slate-400 max-w-[200px] mt-1.5 leading-relaxed">สามารถตั้งชื่อเกณฑ์คอมพิวเตอร์และคะแนนตามที่หลักสูตรกำหนด</p>
+            `;
+            container.appendChild(addTile);
+        }
+
+        /* Dynamically synchronized dropdown */
+        function populateRubricsDropdowns() {
+            const dropdown = document.getElementById('form-rubric');
+            if (!dropdown) return;
+            dropdown.innerHTML = '';
+
+            rubricsData.forEach(rubric => {
+                const totalScore = rubric.criteria.reduce((sum, item) => sum + item.max, 0);
+                const opt = document.createElement('option');
+                opt.value = rubric.key;
+                opt.textContent = `${rubric.name} (เต็ม ${totalScore} คะแนน)`;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        /* Select / Activate specific assessment detailed split-screen */
+        function selectAssessment(id) {
+            const item = assessments.find(a => a.id === id);
+            if (!item) return;
+
+            currentAssessmentId = id;
+            
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-rubrics').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+            document.getElementById('view-evaluation').classList.remove('hidden');
+
+            document.getElementById('main-view-title').textContent = 'ผลการประเมินโครงสร้างโดยละเอียด';
+            document.getElementById('breadcrumb-arrow').classList.remove('hidden');
+            document.getElementById('breadcrumb-student').classList.remove('hidden');
+            document.getElementById('breadcrumb-student').textContent = `ผู้ส่ง: ${item.student}`;
+
+            document.getElementById('eval-doc-title').textContent = item.title;
+            document.getElementById('eval-student-name').textContent = item.student;
+            // item.essayText ถูก sanitize ไว้แล้วฝั่ง Code.gs (sanitizeAiEssayHtml_) ก่อนบันทึกลง Sheets
+            // เหลือไว้เฉพาะ <span class="ai-highlight" onclick="showHighlightPopover(...)"> ที่ฟีเจอร์นี้ต้องใช้
+            // จึงปลอดภัยที่จะใช้ innerHTML ตรงนี้ (ห้ามใช้กับข้อความที่ไม่ได้ผ่านการ sanitize จากฝั่งเซิร์ฟเวอร์)
+            document.getElementById('eval-essay-text').innerHTML = item.essayText;
+
+            const fileLink = document.getElementById('eval-file-link');
+            if (item.fileUrl) {
+                fileLink.href = item.fileUrl;
+                document.getElementById('eval-file-name').textContent = item.fileName || 'ไฟล์ต้นฉบับ';
+                fileLink.classList.remove('hidden');
+            } else {
+                fileLink.classList.add('hidden');
+            }
+
+            renderEvaluationMetrics(item);
+            
+            // Re-render LaTeX symbols on content load
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        /* Generate evaluation layout right panel breakdown details */
+        function renderEvaluationMetrics(item) {
+            const gaugeScoreText = document.getElementById('gauge-score-text');
+            const progressCircle = document.getElementById('gauge-progress');
+
+            const rubric = rubricsData.find(r => r.key === item.rubricKey);
+            if (!rubric) {
+                document.getElementById('criteria-accordion-container').innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-triangle-exclamation text-3xl mb-3 block text-rose-500"></i>
+                        <p class="text-xs font-semibold">ไม่พบข้อมูลเกณฑ์ที่กำหนดไว้สำหรับโครงงานนี้</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const maxTotalScore = rubric.criteria.reduce((sum, c) => sum + c.max, 0);
+            const divisor = rubric.divisor || 2;
+            const maxRealScore = parseFloat((maxTotalScore / divisor).toFixed(2));
+
+            if (item.status === 'In Progress') {
+                gaugeScoreText.innerHTML = `<span class="text-[11px] font-bold text-teal-600 tracking-wider">กำลังคอมไพล์</span>`;
+                progressCircle.style.strokeDashoffset = '263.89'; // full perimeter resets
+                document.getElementById('criteria-accordion-container').innerHTML = `
+                    <div class="text-center py-12 text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+                        <i class="fa-solid fa-clock-rotate-left text-3xl mb-3 block text-teal-500/80 animate-pulse"></i>
+                        <p class="text-xs font-bold text-slate-700">กำลังสแกนซอร์สโค้ดและวัดประสิทธิภาพความเร็วของลูป...</p>
+                        <p class="text-[10px] mt-1 text-slate-400">ขั้นตอนนี้ใช้เวลาประมวลผลประมาณ 15-30 วินาที</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // แสดงหน้า Failed แยกออกมา — ไม่ใช่ "ได้คะแนน 0" แต่ "ตรวจ API ไม่สำเร็จ"
+            if (item.status === 'Failed') {
+                gaugeScoreText.innerHTML = `<span class="text-[11px] font-bold text-rose-500 text-center leading-snug block">ตรวจ<br>ไม่สำเร็จ</span>`;
+                progressCircle.style.strokeDashoffset = '263.89';
+                progressCircle.setAttribute('stroke', '#ef4444');
+                document.getElementById('criteria-accordion-container').innerHTML = `
+                    <div class="text-center py-10 text-slate-400 bg-rose-50/40 rounded-2xl border border-dashed border-rose-200">
+                        <i class="fa-solid fa-circle-xmark text-3xl mb-3 block text-rose-400"></i>
+                        <p class="text-xs font-bold text-rose-700">การตรวจด้วย AI ไม่สำเร็จ</p>
+                        <p class="text-[11px] mt-2 text-slate-500 leading-relaxed px-4">สาเหตุที่พบบ่อย: API Key ไม่มีสิทธิ์ (403) หรือโควต้าหมด (429)<br>ส่งชิ้นงานใหม่อีกครั้งหลังแก้ปัญหา API Key แล้ว</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // คะแนนดิบรวม: อ่านจาก criteriaScores จริงเท่านั้น — ไม่มี fallback สมมุติ
+            // (เดิมมี fallback Math.round(c.max * 0.8) ซึ่งทำให้ชิ้นงาน Failed แสดงคะแนน 80% ผิดพลาด)
+            let totalRawScore = 0;
+            if (item.criteriaScores && item.criteriaScores.length > 0) {
+                item.criteriaScores.forEach(s => { totalRawScore += (Number(s) || 0); });
+            } else {
+                // ไม่มี criteriaScores (เช่น ชิ้นงานเก่าก่อนอัปเดต) — ใช้ item.score โดยตรง
+                totalRawScore = item.score || 0;
+            }
+            const totalRealScore = parseFloat((totalRawScore / divisor).toFixed(2));
+
+            gaugeScoreText.innerHTML = `
+                <div class="text-center leading-tight">
+                    <div class="text-[11px] text-slate-400 font-bold mb-0.5">ดิบ ${totalRawScore}<span class="text-slate-300">/${maxTotalScore}</span></div>
+                    <div class="text-base font-black text-teal-700">${totalRealScore}<span class="text-xs text-teal-400 font-bold">/${maxRealScore}</span></div>
+                    <div class="text-[9px] text-teal-500 font-bold mt-0.5">÷ ${divisor} = คะแนนจริง</div>
+                </div>
+            `;
+            
+            // Circle perimeter calculations = 2 * PI * r = 2 * 3.14159 * 42 = 263.89
+            const perimeter = 263.89;
+            const percentageValue = Math.min(100, Math.max(0, (totalRawScore / maxTotalScore) * 100));
+            const targetOffset = perimeter - (perimeter * (percentageValue / 100));
+            
+            progressCircle.style.setProperty('--target-offset', targetOffset);
+            progressCircle.style.strokeDashoffset = targetOffset;
+
+            // Gauge coloration logic
+            if (percentageValue < 60) {
+                progressCircle.setAttribute('stroke', '#ef4444'); 
+            } else if (percentageValue < 80) {
+                progressCircle.setAttribute('stroke', '#f59e0b'); 
+            } else {
+                progressCircle.setAttribute('stroke', '#0d9488'); 
+            }
+
+            const container = document.getElementById('criteria-accordion-container');
+            container.innerHTML = '';
+
+            rubric.criteria.forEach((criterion, idx) => {
+                // ใช้คะแนนจริงจาก criteriaScores เท่านั้น — ถ้าไม่มีแสดง 0
+                // (เดิมมี fallback Math.round(criterion.max * 0.8) ทำให้ชิ้นงานที่ตรวจไม่สำเร็จแสดงคะแนนผิด)
+                const rawScore = (item.criteriaScores && item.criteriaScores[idx] !== undefined)
+                    ? item.criteriaScores[idx]
+                    : 0;
+
+                // คำอธิบาย/คำแนะนำต้องอ่านจาก "ผลตรวจของชิ้นงานนี้" (item.criteriaFeedback) เท่านั้น
+                // ห้ามอ่านจาก criterion.comment / criterion.tips ของ rubric เพราะนั่นคือเกณฑ์กลางที่ใช้ร่วมกัน
+                // ทุกชิ้นงาน — ถ้าอ่านจากตรงนั้นจะเห็น comment ของนักเรียนคนอื่นที่ตรวจล่าสุดด้วย rubric เดียวกัน
+                const fb = (item.criteriaFeedback && item.criteriaFeedback[idx]) || { comment: '', tips: '' };
+
+                const rawMax = criterion.max;
+                const percentage = rawMax > 0 ? (rawScore / rawMax) * 100 : 0;
+                let barColor = 'bg-teal-600';
+                if (percentage < 60) barColor = 'bg-rose-500';
+                else if (percentage < 80) barColor = 'bg-amber-500';
+
+                const sectionId = `accordion-${idx}`;
+                const div = document.createElement('div');
+                div.className = "border border-slate-200/80 rounded-xl overflow-hidden shadow-xs bg-white transition-all";
+                div.innerHTML = `
+                    <button onclick="toggleAccordion('${sectionId}')" class="w-full flex items-center justify-between p-4 text-left font-bold text-slate-800 text-xs bg-slate-50/50 hover:bg-slate-50 transition-colors">
+                        <div class="flex-1 mr-4">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="font-bold text-slate-800 text-[11px]">${escapeHtml(criterion.name)}</span>
+                                <span class="font-extrabold text-slate-700">${rawScore}<span class="text-slate-400 font-bold text-[10px]">/${rawMax}</span></span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                <div class="${barColor} h-full transition-all duration-1000" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                        <i id="icon-${sectionId}" class="fa-solid fa-chevron-down text-slate-400 transition-transform duration-200"></i>
+                    </button>
+                    <div id="content-${sectionId}" class="hidden p-4 border-t border-slate-100 bg-white space-y-3.5 text-xs leading-relaxed text-slate-600">
+                        <div class="space-y-1">
+                            <span class="font-black text-slate-700 uppercase tracking-wider text-[9px] block">ข้อสังเกตและแนวคิดการสแกนเชิงลึก:</span>
+                            <p class="text-slate-600 font-medium">${escapeHtml(fb.comment)}</p>
+                        </div>
+                        <div class="bg-teal-50/50 border border-teal-100 p-3.5 rounded-xl flex items-start gap-2.5 text-slate-700">
+                            <i class="fa-regular fa-lightbulb text-teal-600 mt-0.5 text-sm flex-shrink-0"></i>
+                            <div>
+                                <span class="font-black text-teal-900 text-[9px] uppercase tracking-wider block">แนวทางปรับปรุงและ Refactor (AI Suggestion)</span>
+                                <p class="text-[11px] text-teal-950 mt-1 font-medium">${escapeHtml(fb.tips)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Automatically expand first criterion index
+            if (rubric.criteria.length > 0) {
+                toggleAccordion('accordion-0');
+            }
+        }
+
+        function toggleAccordion(id) {
+            const content = document.getElementById(`content-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        let activeSelectionPhrase = '';
+        function showHighlightPopover(e, phrase) {
+            e.stopPropagation();
+            
+            const popover = document.getElementById('highlight-popover');
+            const popoverText = document.getElementById('popover-text');
+            
+            const item = assessments.find(a => a.id === currentAssessmentId);
+            const feedback = item ? item.feedbackMap[phrase] : 'ไม่มีข้อมูลข้อเสนอบั๊กของ AI ในส่วนของบรรทัดนี้';
+
+            activeSelectionPhrase = phrase;
+            popoverText.textContent = feedback;
+
+            popover.classList.remove('hidden');
+            const rect = e.target.getBoundingClientRect();
+            
+            // Positioning coordinates smoothly near interaction highlight targets
+            popover.style.top = `${rect.bottom + window.scrollY + 8}px`;
+            popover.style.left = `${Math.min(window.innerWidth - 300, Math.max(16, rect.left + window.scrollX - 40))}px`;
+        }
+
+        function closePopover() {
+            document.getElementById('highlight-popover').classList.add('hidden');
+        }
+
+        function applyPopoverSuggestion() {
+            closePopover();
+            triggerToast('ปรับปรุงโครงสร้างสถาปัตยกรรมความซับซ้อนตามข้อเสนอแนะ AI เสร็จสิ้น', 'success');
+        }
+
+        /* Globals hide elements handlers */
+        document.addEventListener('click', function(e) {
+            const popover = document.getElementById('highlight-popover');
+            if (popover && !popover.contains(e.target)) {
+                closePopover();
+            }
+        });
+
+        function openCreateModal() {
+            populateRubricsDropdowns();
+            document.getElementById('create-modal').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.add('hidden');
+            document.getElementById('create-assessment-form').reset();
+            selectedFileData = null;
+            document.getElementById('file-selected-info').classList.add('hidden');
+        }
+
+        /* Open Rubric Creator Dialog form */
+        function openRubricModal(key = '') {
+            const modal = document.getElementById('rubric-modal');
+            const titleEl = document.getElementById('rubric-modal-title');
+            const editIdEl = document.getElementById('rubric-edit-id');
+            const keyInput = document.getElementById('rubric-key');
+            const nameInput = document.getElementById('rubric-name');
+            const descInput = document.getElementById('rubric-desc');
+            const criteriaContainer = document.getElementById('modal-criteria-container');
+
+            criteriaContainer.innerHTML = '';
+            
+            if (key) {
+                const rubric = rubricsData.find(r => r.key === key);
+                titleEl.textContent = "แก้ไขเกณฑ์ประเมินประเภทคอมพิวเตอร์";
+                editIdEl.value = key;
+                keyInput.value = rubric.key;
+                keyInput.disabled = true;
+                nameInput.value = rubric.name;
+                descInput.value = rubric.desc;
+                document.getElementById('rubric-divisor').value = rubric.divisor || 2;
+
+                rubric.criteria.forEach(crit => {
+                    addCriteriaRow(crit.name, crit.max);
+                });
+            } else {
+                titleEl.textContent = "สร้างเกณฑ์การให้คะแนนคอมพิวเตอร์ใหม่";
+                editIdEl.value = '';
+                keyInput.value = '';
+                keyInput.disabled = false;
+                nameInput.value = '';
+                descInput.value = '';
+                document.getElementById('rubric-divisor').value = 2;
+
+                addCriteriaRow('ความสมบูรณ์และถูกต้องของอัลกอริทึม', 5);
+                addCriteriaRow('มาตรฐานสถาปัตยกรรมและการเลือกใช้โครงสร้างข้อมูล', 5);
+            }
+
+            calculateModalTotalScore();
+            modal.classList.remove('hidden');
+        }
+
+        function closeRubricModal() {
+            document.getElementById('rubric-modal').classList.add('hidden');
+            document.getElementById('rubric-form').reset();
+        }
+
+        /* Add detailed metric parameters input row */
+        function addCriteriaRow(name = '', rawMax = 5) {
+            const container = document.getElementById('modal-criteria-container');
+            const rowId = `criteria-row-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+            const row = document.createElement('div');
+            row.id = rowId;
+            row.className = "flex items-center gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100";
+            row.innerHTML = `
+                <input type="text" placeholder="ระบุรายข้อย่อย เช่น ความครอบคลุมกรณีทดสอบ" value="${name}" required
+                    class="flex-1 text-xs border border-slate-200 rounded-lg p-2.5 focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white font-medium">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <span class="text-[9px] text-slate-500 font-extrabold uppercase whitespace-nowrap">คะแนนดิบเต็ม</span>
+                    <input type="number" min="1" max="1000" value="${rawMax}" oninput="calculateModalTotalScore()" required
+                        class="w-16 text-xs border border-slate-200 rounded-lg p-2 text-center font-black focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white"
+                        title="คะแนนดิบเต็มของด้านนี้">
+                </div>
+                <button type="button" onclick="removeCriteriaRow('${rowId}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors flex-shrink-0" title="ลบรายข้อ">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            calculateModalTotalScore();
+        }
+
+        function removeCriteriaRow(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) {
+                row.remove();
+                calculateModalTotalScore();
+            }
+        }
+
+        /* Calculate scores configuration cumulative summary count */
+        function calculateModalTotalScore() {
+            const container = document.getElementById('modal-criteria-container');
+            const divisorEl = document.getElementById('rubric-divisor');
+            const divisor = Math.max(1, parseInt(divisorEl ? divisorEl.value : 2, 10) || 2);
+
+            let totalRaw = 0;
+            container.querySelectorAll('div[id^="criteria-row-"]').forEach(row => {
+                const num = row.querySelector('input[type="number"]');
+                if (num) totalRaw += parseInt(num.value || 0, 10);
+            });
+
+            const totalReal = parseFloat((totalRaw / divisor).toFixed(2));
+
+            // Update summary bar
+            document.getElementById('modal-computed-total-score').innerHTML =
+                `<span class="text-slate-500 font-semibold">ดิบ <strong class="text-slate-700">${totalRaw}</strong></span>` +
+                `<span class="mx-1.5 text-slate-300">÷ ${divisor} =</span>` +
+                `<span class="text-teal-700">จริง <strong class="text-teal-900">${totalReal}</strong> คะแนน</span>`;
+
+            // Update formula preview box
+            const previewEl = document.getElementById('modal-formula-preview');
+            const exampleEl = document.getElementById('modal-formula-example');
+            if (previewEl) previewEl.textContent = `ผลรวมดิบ ÷ ${divisor}`;
+            if (exampleEl) exampleEl.textContent = `เต็ม ${totalRaw} ÷ ${divisor} = ${totalReal} คะแนนจริง`;
+        }
+
+        /* Save configured settings profile logic */
+        async function submitRubricForm(e) {
+            e.preventDefault();
+
+            const editKey = document.getElementById('rubric-edit-id').value;
+            const key = document.getElementById('rubric-key').value.trim();
+            const name = document.getElementById('rubric-name').value.trim();
+            const desc = document.getElementById('rubric-desc').value.trim();
+            const divisor = Math.max(1, parseInt(document.getElementById('rubric-divisor').value || 2, 10));
+
+            const container = document.getElementById('modal-criteria-container');
+            const rows = container.children;
+            const criteriaList = [];
+
+            if (rows.length === 0) {
+                triggerToast('กรุณาระบุเกณฑ์รายย่อยอย่างน้อย 1 เกณฑ์ข้อกำหนดก่อนจัดเก็บ', 'error');
+                return;
+            }
+
+            for (let i = 0; i < rows.length; i++) {
+                const inputs = rows[i].querySelectorAll('input');
+                const nameVal = inputs[0].value.trim();
+                const rawMax  = parseInt(inputs[1].value || 0, 10);
+
+                criteriaList.push({
+                    name: nameVal,
+                    max: rawMax,
+                    comment: '',
+                    tips: ''
+                });
+            }
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'กำลังบันทึกลงฐานข้อมูล...'; }
+
+            try {
+                if (editKey) {
+                    await GASClient.post('updateRubric', { key: editKey, name, desc, divisor, criteria: criteriaList });
+                    triggerToast(`ปรับปรุงแก้ไขเกณฑ์ "${name}" ลงฐานข้อมูล Sheets เสร็จเรียบร้อยแล้ว`, 'success');
+                } else {
+                    if (rubricsData.some(r => r.key.toLowerCase() === key.toLowerCase())) {
+                        triggerToast(`รหัสซ้ำหมวดหมู่ "${key}" ถูกใช้งานแล้วในระบบ กรุณาใช้รหัสอ้างอิงอื่น`, 'error');
+                        return;
+                    }
+                    await GASClient.post('createRubric', { key, name, desc, divisor, criteria: criteriaList });
+                    triggerToast(`สร้างและบันทึกหมวดหมู่ "${name}" ลงฐานข้อมูล Sheets สำเร็จ`, 'success');
+                }
+
+                await refreshAllData();
+                closeRubricModal();
+                renderRubricsGrid();
+                populateRubricsDropdowns();
+            } catch (err) {
+                console.error(err);
+                triggerToast('บันทึกเกณฑ์ไม่สำเร็จ: ' + err.message, 'error');
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'บันทึกข้อมูลเกณฑ์'; }
+            }
+        }
+
+        /* Delete configured criteria index safe triggers checks */
+        async function deleteRubric(key) {
+            const inUse = assessments.some(a => a.rubricKey === key);
+            if (inUse) {
+                triggerToast(`ไม่สามารถดำเนินการลบได้ เนื่องจากมีประวัตินักเรียนทำระบบประเมินโดยอิงจากเกณฑ์ "${key}" นี้อยู่`, 'error');
+                return;
+            }
+
+            if (rubricsData.length <= 1) {
+                triggerToast('ต้องรักษาระบบเกณฑ์ประเมินขั้นต่ำไว้อย่างน้อย 1 รูปแบบ เพื่อความปลอดภัยของระบบประเมินผล', 'error');
+                return;
+            }
+
+            try {
+                await GASClient.post('deleteRubric', { key });
+                await refreshAllData();
+                triggerToast('ลบรายการเกณฑ์ประเมินออกจากฐานข้อมูล Sheets เสร็จเรียบร้อย', 'success');
+                renderRubricsGrid();
+                populateRubricsDropdowns();
+            } catch (err) {
+                console.error(err);
+                triggerToast('ลบเกณฑ์ไม่สำเร็จ: ' + err.message, 'error');
+            }
+        }
+
+        /* Process submittal parameters profiles details into local storage lists */
+        let selectedFileData = null; // { base64, mimeType, name } ของไฟล์ที่เลือกไว้ (ยังไม่ส่ง)
+
+        function handleFileSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) { selectedFileData = null; return; }
+
+            // จำกัดขนาดไฟล์ไม่ให้เกิน 1GB
+            const MAX_BYTES = 1024 * 1024 * 1024;
+            if (file.size > MAX_BYTES) {
+                triggerToast('ไฟล์มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 1GB)', 'error');
+                e.target.value = '';
+                selectedFileData = null;
+                document.getElementById('file-selected-info').classList.add('hidden');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                // reader.result คือ "data:<mime>;base64,<data>" — ตัดเอาแค่ส่วน base64
+                const base64 = reader.result.split(',')[1];
+                selectedFileData = {
+                    base64: base64,
+                    mimeType: file.type || 'application/octet-stream',
+                    name: file.name
+                };
+                document.getElementById('file-selected-name').textContent = file.name;
+                document.getElementById('file-selected-info').classList.remove('hidden');
+            };
+            reader.onerror = () => {
+                triggerToast('ไม่สามารถอ่านไฟล์ที่เลือกได้', 'error');
+                selectedFileData = null;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSelectedFile() {
+            selectedFileData = null;
+            document.getElementById('form-file').value = '';
+            document.getElementById('file-selected-info').classList.add('hidden');
         }
 
         async function submitNewAssessment(e) {
             e.preventDefault();
-            const btn = document.getElementById('submit-btn');
-            btn.disabled = true;
-            btn.textContent = "AI กำลังคอมไพล์และให้คะแนน...";
-            
-            const payload = {
-                title: document.getElementById('form-title').value,
-                student: document.getElementById('form-student').value,
-                rubricKey: document.getElementById('form-rubric-key').value,
-                content: document.getElementById('form-content').value
-            };
+
+            const title = document.getElementById('form-title').value;
+            const studentName = document.getElementById('form-student').value;
+            const essayText = document.getElementById('form-text').value;
+            const rubricKey = document.getElementById('form-rubric').value;
+
+            const rubric = rubricsData.find(r => r.key === rubricKey);
+            if (!rubric) {
+                triggerToast('ไม่พบประเภทหลักสูตรรูบิกที่เลือกประมวลผล', 'error');
+                return;
+            }
+
+            if (!essayText.trim() && !selectedFileData) {
+                triggerToast('กรุณากรอกเนื้อหาชิ้นงาน หรือแนบไฟล์อย่างน้อยหนึ่งอย่าง', 'error');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'AI กำลังตรวจประเมิน...'; }
+
+            const fileToSend = selectedFileData; // เก็บสำเนาไว้ก่อนปิด modal (ปิด modal จะรีเซ็ตฟอร์ม)
+            closeCreateModal();
+            triggerToast('ส่งเข้าสู่กระบวนการตรวจประเมินด้วย AI (Gemini)... อาจใช้เวลา 10-30 วินาที', 'info');
 
             try {
-                const res = await GASClient.post('submitAssessment', payload);
-                if(res.status === 'success') {
-                    triggerToast('AI ประเมินเกรดและบันทึกลงฐานข้อมูลสำเร็จ!', 'success');
-                    closeCreateModal();
-                    await initApp();
-                } else {
-                    throw new Error(res.message);
+                // gradeWithAI calls Gemini on the server side and writes the result straight to Google Sheets
+                await GASClient.post('gradeWithAI', {
+                    title: title,
+                    student: studentName,
+                    essayText: essayText,
+                    rubricKey: rubricKey,
+                    fileData: fileToSend ? fileToSend.base64 : '',
+                    fileMimeType: fileToSend ? fileToSend.mimeType : '',
+                    fileName: fileToSend ? fileToSend.name : ''
+                });
+
+                await refreshAllData();
+                renderAssessmentsTable();
+
+                // The newest assessment (by date, freshest first) is the one just graded
+                const newest = assessments[0];
+                triggerToast('AI ตรวจประเมินและบันทึกคะแนนลงฐานข้อมูล Sheets เสร็จสิ้นแล้ว!', 'success');
+                if (newest) selectAssessment(newest.id);
+            } catch (err) {
+                console.error(err);
+                // แปล error code จาก Gemini API เป็นข้อความที่ผู้ใช้เข้าใจและแก้ไขได้จริง
+                const raw = err.message || '';
+                let userMsg = 'การตรวจประเมินด้วย AI ล้มเหลว: ' + raw;
+                if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+                    userMsg = '❌ Gemini API Key ไม่มีสิทธิ์เข้าถึง (403 PERMISSION_DENIED)\n'
+                        + 'สาเหตุที่พบบ่อย: โปรเจกต์ยังไม่ได้ผูกบิลลิ่ง หรือ Gemini API ยังไม่ได้เปิดใช้งาน\n'
+                        + '→ ไปที่ aistudio.google.com → เลือกโปรเจกต์ → ตรวจสอบ Billing และ API Quota';
+                } else if (raw.includes('404') || raw.includes('not found') || raw.includes('deprecated')) {
+                    userMsg = '❌ โมเดล Gemini ที่ตั้งไว้ไม่พบ/ถูกยกเลิกแล้ว (404)\n'
+                        + '→ ให้แก้ค่าคงที่ GEMINI_MODEL ใน Code.gs เป็น gemini-2.5-flash แล้ว Deploy ใหม่';
+                } else if (raw.includes('429') || raw.includes('quota') || raw.includes('RESOURCE_EXHAUSTED')) {
+                    userMsg = '⚠️ เกินโควต้า Gemini API (429)\n'
+                        + '→ รอสักครู่แล้วลองใหม่ หรือผูกบิลลิ่งที่ Google Cloud Console เพื่อเพิ่มโควต้า';
                 }
-            } catch(err) {
-                triggerToast('การส่งตรวจล้มเหลว: ' + err.message, 'error');
+                triggerToast(userMsg, 'error');
             } finally {
-                btn.disabled = false;
-                btn.textContent = "ส่งตรวจด้วย Gemini AI";
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'ส่งตรวจประเมินด้วย AI'; }
             }
         }
 
-        function switchSidebarTab(tab) {
-            document.querySelectorAll('.sidebar-tab').forEach(b => b.classList.remove('bg-teal-900/40', 'text-white'));
-            ['view-dashboard', 'view-evaluation', 'view-rubrics', 'view-settings'].forEach(id => document.getElementById(id).classList.add('hidden'));
-            document.getElementById('breadcrumb-arrow').classList.add('hidden');
-            document.getElementById('breadcrumb-student').classList.add('hidden');
-            
-            if(tab === 'dashboard') {
-                document.getElementById('nav-dashboard').classList.add('bg-teal-900/40', 'text-white');
-                document.getElementById('view-dashboard').classList.remove('hidden');
-                document.getElementById('main-view-title').textContent = "แดชบอร์ดผู้สอน";
-            } else if(tab === 'rubrics') {
-                document.getElementById('nav-rubrics').classList.add('bg-teal-900/40', 'text-white');
-                document.getElementById('view-rubrics').classList.remove('hidden');
-                document.getElementById('main-view-title').textContent = "คลังเกณฑ์รูบิก";
-            } else if(tab === 'settings') {
-                document.getElementById('nav-settings').classList.add('bg-teal-900/40', 'text-white');
-                document.getElementById('view-settings').classList.remove('hidden');
-                document.getElementById('main-view-title').textContent = "ตั้งค่าระบบประเมิน";
+        /* =========================================
+           GOOGLE SHEETS DATABASE CONNECTION (REAL BACKEND)
+           =========================================
+        */
+
+        // Save the Apps Script Web App URL — this IS the database connection, not just a "sync"
+        // ---- API KEY SAVE ----
+        async function saveApiKey() {
+            const keyInput = document.getElementById('settings-api-key');
+            const statusEl = document.getElementById('api-key-status');
+            // trim() + ลบ whitespace/newline ที่อาจติดมาจากการวาง clipboard
+            const key = keyInput.value.replace(/[\s\r\n]+/g, '').trim();
+
+            statusEl.classList.remove('hidden');
+
+            if (!key) {
+                statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+                statusEl.textContent = '❌ กรุณาใส่ API Key ก่อน';
+                return;
+            }
+            // Google API key มักมีความยาว 39 ตัวอักษร แต่ไม่ตรวจ prefix เข้มงวดเพราะอาจเปลี่ยนรูปแบบได้
+            if (key.length < 20) {
+                statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+                statusEl.textContent = `❌ Key สั้นเกินไป (${key.length} ตัว) — กรุณาตรวจสอบว่าวาง Key ครบถ้วน`;
+                return;
+            }
+
+            statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-blue-50 text-blue-700 border border-blue-200';
+            statusEl.textContent = `⏳ กำลังบันทึก key (${key.length} ตัวอักษร)...`;
+
+            try {
+                const result = await GASClient.post('setGeminiApiKey', { key });
+                const fmt = result.format || '';
+                statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200';
+                statusEl.textContent = `✅ บันทึก API Key เรียบร้อย (${fmt}) — ลองส่งชิ้นงานใหม่ได้เลย`;
+                keyInput.value = '';
+            } catch (err) {
+                const msg = err.message || '';
+                // ถ้า error คือ CORS/fetch failed — Apps Script ยังไม่ได้ Deploy ใหม่
+                if (msg.includes('fetch') || msg.includes('CORS') || msg.includes('network') || msg.includes('Failed')) {
+                    statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200';
+                    statusEl.textContent = '⚠️ เชื่อมต่อ Apps Script ไม่ได้ — กรุณา Deploy Code.gs ใหม่ก่อน แล้วลองอีกครั้ง (ดูขั้นตอนใน SETUP.md)';
+                } else {
+                    statusEl.className = 'mt-2 text-[11px] font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+                    statusEl.textContent = '❌ บันทึกไม่สำเร็จ: ' + msg;
+                }
             }
         }
 
-        function goBackToDashboard() { switchSidebarTab('dashboard'); }
-        function openCreateModal() { document.getElementById('create-modal').classList.remove('hidden'); }
-        function closeCreateModal() { document.getElementById('create-modal').classList.add('hidden'); document.getElementById('create-assessment-form').reset(); }
-        function saveInitialGasUrl() { const url = document.getElementById('setup-gas-url-input').value.trim(); if(url){ localStorage.setItem('gradeai_gas_url', url); initApp(); } }
-        function saveDeploymentSettings() { const url = document.getElementById('settings-gas-url').value.trim(); if(url){ localStorage.setItem('gradeai_gas_url', url); triggerToast('บันทึกการตั้งค่าแล้ว', 'success'); initApp(); } }
-        async function manualRefreshData() { document.getElementById('loading-overlay').classList.remove('hidden'); await initApp(); triggerToast('อัปเดตฐานข้อมูลชีตแล้ว', 'success'); }
-        async function testGASConnection() { try { const res = await GASClient.get('test'); if(res.status === 'success') triggerToast('เชื่อมต่อ API ชีตเรียบร้อย สายสัญญาณปกติ!', 'success'); } catch(e) { triggerToast('เชื่อมต่อล้มเหลว ตรวจเช็กเฟสการจัดวางเว็บบล็อก', 'error'); } }
-        function triggerToast(m, type="info") {
+        // ---- DELETE ASSESSMENT ----
+        // เรียกจากปุ่มในตาราง Dashboard
+        function confirmDeleteAssessment(id, title) {
+            if (!confirm(`ยืนยันลบชิ้นงาน "${title}" ?\n\nการลบนี้ไม่สามารถเรียกคืนได้`)) return;
+            deleteAssessmentById(id);
+        }
+
+        // เรียกจากปุ่มในหน้าวิเคราะห์ละเอียด
+        function confirmDeleteCurrentAssessment() {
+            const item = assessments.find(a => a.id === currentAssessmentId);
+            if (!item) return;
+            if (!confirm(`ยืนยันลบชิ้นงาน "${item.title}" ?\n\nการลบนี้ไม่สามารถเรียกคืนได้`)) return;
+            deleteAssessmentById(item.id, true);
+        }
+
+        async function deleteAssessmentById(id, goBack) {
+            try {
+                await GASClient.post('deleteAssessment', { id });
+                // อัปเดต local state ทันทีโดยไม่ต้อง reload ทั้งหน้า
+                assessments = assessments.filter(a => a.id !== id);
+                renderAssessmentsTable();
+                renderDashboardStats();
+                triggerToast('ลบชิ้นงานเรียบร้อยแล้ว', 'success');
+                if (goBack) goBackToDashboard();
+            } catch (err) {
+                triggerToast('ลบไม่สำเร็จ: ' + err.message, 'error');
+            }
+        }
+
+        function saveDeploymentSettings() {
+            const gasUrl = document.getElementById('settings-gas-url').value.trim();
+            localStorage.setItem('gradeai_gas_url', gasUrl);
+
+            triggerToast('บันทึก URL ฐานข้อมูลเรียบร้อยแล้ว กำลังโหลดข้อมูลใหม่...', 'success');
+            updateCloudIndicator();
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            initApp();
+        }
+
+        // Load saved GAS URL from LocalStorage into the settings field
+        function loadDeploymentSettings() {
+            const gasUrl = localStorage.getItem('gradeai_gas_url') || '';
+            const urlInput = document.getElementById('settings-gas-url');
+            if (urlInput) urlInput.value = gasUrl;
+        }
+
+        // Live connection indicator state switcher
+        function updateCloudIndicator() {
+            const gasUrl = localStorage.getItem('gradeai_gas_url');
+            const indicator = document.getElementById('cloud-sync-status');
+
+            if (gasUrl && gasUrl.startsWith('https://')) {
+                indicator.classList.remove('hidden');
+                indicator.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-emerald-800">เชื่อมต่อฐานข้อมูล Google Sheets แล้ว</span>
+                `;
+                indicator.className = "sm:flex items-center gap-1.5 text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/50 px-2.5 py-1 rounded-xl";
+            } else {
+                indicator.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                    <span class="text-rose-800">ยังไม่เชื่อมต่อฐานข้อมูล</span>
+                `;
+                indicator.className = "sm:flex items-center gap-1.5 text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200/50 px-2.5 py-1 rounded-xl";
+            }
+        }
+
+        // Test live connection to the Apps Script Web App / Google Sheets database
+        async function testGASConnection() {
+            const gasUrl = document.getElementById('settings-gas-url').value.trim();
+            if (!gasUrl) {
+                triggerToast('โปรดระบุ Google Apps Script Web App URL ก่อนการทดสอบ', 'error');
+                return;
+            }
+
+            triggerToast('กำลังทดสอบการเชื่อมต่อฐานข้อมูล...', 'info');
+
+            try {
+                const res = await fetch(`${gasUrl}?action=ping`, { method: 'GET' });
+                const data = await res.json();
+                if (data && data.status === 'success') {
+                    triggerToast('เชื่อมต่อฐานข้อมูล Google Sheets สำเร็จ! ระบบพร้อมใช้งานจริง', 'success');
+                } else {
+                    triggerToast('การตอบสนองจากฐานข้อมูลไม่สมบูรณ์: ' + (data.message || ''), 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                triggerToast('การเชื่อมต่อล้มเหลว กรุณาตรวจสอบว่า Deploy เป็น Web App และตั้งสิทธิ์ "ทุกคน (Anyone)" แล้ว', 'error');
+            }
+        }
+
+        // Manually re-fetch everything from the live database (rubrics + assessments)
+        async function manualRefreshData() {
+            triggerToast('กำลังโหลดข้อมูลล่าสุดจากฐานข้อมูล Google Sheets...', 'info');
+            try {
+                await refreshAllData();
+                renderAssessmentsTable();
+                renderRubricsGrid();
+                populateRubricsDropdowns();
+                triggerToast('อัปเดตข้อมูลล่าสุดจากฐานข้อมูลเรียบร้อยแล้ว', 'success');
+            } catch (err) {
+                console.error(err);
+                triggerToast('โหลดข้อมูลล่าสุดไม่สำเร็จ: ' + err.message, 'error');
+            }
+        }
+
+        /* Global Slide toast notification feedback card */
+        function triggerToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            toast.className = `p-3.5 rounded-xl text-white text-xs font-bold shadow-2xl transition-all duration-300 transform translate-y-3 ${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`;
-            toast.textContent = m;
+            
+            toast.className = `flex items-center gap-3 p-4 rounded-xl shadow-2xl border text-xs font-bold pointer-events-auto transition-all duration-300 transform translate-y-3 opacity-0 bg-white border-slate-100`;
+            
+            let icon = '<i class="fa-solid fa-circle-info text-blue-500"></i>';
+            if (type === 'success') {
+                icon = '<i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>';
+            } else if (type === 'error') {
+                icon = '<i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm"></i>';
+            }
+
+            toast.innerHTML = `
+                ${icon}
+                <div class="flex-1 text-slate-800 leading-relaxed">${escapeHtml(message).replace(/\n/g, '<br>')}</div>
+                <button class="text-slate-400 hover:text-slate-600 ml-1 flex-shrink-0" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+            `;
+
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 4000);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            }, 10);
+
+            // error มีข้อความแนะนำยาวกว่า — แสดงนานกว่า 2 เท่า ให้ผู้ใช้อ่านทัน
+            const displayMs = type === 'error' ? 8000 : 4000;
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, displayMs);
         }
-        function escapeHtml(str) { return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
-        
-        window.onload = initApp;
+
+        function toggleNotifications() {
+            document.getElementById('notif-dropdown').classList.toggle('hidden');
+        }
+
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            const d = new Date(dateString);
+            return d.toLocaleDateString('th-TH', options);
+        }
+
+        // Escape ข้อความก่อนแปะลงใน innerHTML — ป้องกัน XSS จากชื่อนักเรียน/ชื่อชิ้นงาน/ผลลัพธ์ AI
+        // ที่อาจมีอักขระ HTML ปนอยู่ (defense-in-depth ร่วมกับการ sanitize ฝั่ง Code.gs)
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function triggerPrintExport() {
+            window.print();
+        }
     </script>
 </body>
 </html>
