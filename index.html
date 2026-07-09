@@ -1326,7 +1326,7 @@
                 document.getElementById('rubric-divisor').value = rubric.divisor || 2;
 
                 rubric.criteria.forEach(crit => {
-                    addCriteriaRow(crit.name, crit.max);
+                    addCriteriaRow(crit.name, crit.max, crit.comment || '');
                 });
             } else {
                 titleEl.textContent = "สร้างเกณฑ์การให้คะแนนคอมพิวเตอร์ใหม่";
@@ -1337,8 +1337,10 @@
                 descInput.value = '';
                 document.getElementById('rubric-divisor').value = 2;
 
-                addCriteriaRow('ความสมบูรณ์และถูกต้องของอัลกอริทึม', 5);
-                addCriteriaRow('มาตรฐานสถาปัตยกรรมและการเลือกใช้โครงสร้างข้อมูล', 5);
+                addCriteriaRow('ความสมบูรณ์และถูกต้องของอัลกอริทึม', 5,
+                    '5 = อัลกอริทึมถูกต้องสมบูรณ์ ครอบคลุมทุกกรณี; 3-4 = ถูกต้องเป็นส่วนใหญ่ แต่พลาดบางกรณี; 1-2 = มีข้อผิดพลาดสำคัญ; 0 = ไม่ถูกต้องหรือไม่ทำงาน');
+                addCriteriaRow('มาตรฐานสถาปัตยกรรมและการเลือกใช้โครงสร้างข้อมูล', 5,
+                    '5 = เลือกใช้โครงสร้างข้อมูล/สถาปัตยกรรมเหมาะสมกับปัญหา มีเหตุผลชัดเจน; 3-4 = เลือกได้เหมาะสมพอใช้ แต่ยังปรับปรุงได้; 1-2 = เลือกไม่เหมาะสม ส่งผลต่อประสิทธิภาพ; 0 = ไม่มีการออกแบบโครงสร้างที่ชัดเจน');
             }
 
             calculateModalTotalScore();
@@ -1351,25 +1353,29 @@
         }
 
         /* Add detailed metric parameters input row */
-        function addCriteriaRow(name = '', rawMax = 5) {
+        function addCriteriaRow(name = '', rawMax = 5, description = '') {
             const container = document.getElementById('modal-criteria-container');
             const rowId = `criteria-row-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
             const row = document.createElement('div');
             row.id = rowId;
-            row.className = "flex items-center gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100";
+            row.className = "bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-2";
             row.innerHTML = `
-                <input type="text" placeholder="ระบุรายข้อย่อย เช่น ความครอบคลุมกรณีทดสอบ" value="${name}" required
-                    class="flex-1 text-xs border border-slate-200 rounded-lg p-2.5 focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white font-medium">
-                <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <span class="text-[9px] text-slate-500 font-extrabold uppercase whitespace-nowrap">คะแนนดิบเต็ม</span>
-                    <input type="number" min="1" max="1000" value="${rawMax}" oninput="calculateModalTotalScore()" required
-                        class="w-16 text-xs border border-slate-200 rounded-lg p-2 text-center font-black focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white"
-                        title="คะแนนดิบเต็มของด้านนี้">
+                <div class="flex items-center gap-2.5">
+                    <input type="text" placeholder="ระบุรายข้อย่อย เช่น ความครอบคลุมกรณีทดสอบ" value="${name}" required
+                        class="flex-1 text-xs border border-slate-200 rounded-lg p-2.5 focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white font-medium">
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <span class="text-[9px] text-slate-500 font-extrabold uppercase whitespace-nowrap">คะแนนดิบเต็ม</span>
+                        <input type="number" min="1" max="1000" value="${rawMax}" oninput="calculateModalTotalScore()" required
+                            class="w-16 text-xs border border-slate-200 rounded-lg p-2 text-center font-black focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white"
+                            title="คะแนนดิบเต็มของด้านนี้">
+                    </div>
+                    <button type="button" onclick="removeCriteriaRow('${rowId}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors flex-shrink-0" title="ลบรายข้อ">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
                 </div>
-                <button type="button" onclick="removeCriteriaRow('${rowId}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors flex-shrink-0" title="ลบรายข้อ">
-                    <i class="fa-solid fa-trash-can text-xs"></i>
-                </button>
+                <textarea rows="2" placeholder="สำคัญมาก: อธิบายเกณฑ์การให้คะแนนแต่ละระดับ เพื่อให้ AI ตรวจตามมาตรฐานเดียวกันทุกครั้ง เช่น &quot;9-10 = รันผ่านทุกกรณีทดสอบ ไม่มี edge case พลาด; 5-8 = รันได้แต่พลาด edge case บางกรณี; 0-4 = โค้ดไม่รันหรือ logic ผิดหลัก&quot;"
+                    class="criteria-description w-full text-[11px] border border-slate-200 rounded-lg p-2.5 focus:ring-1 focus:ring-teal-500 focus:outline-none bg-white leading-relaxed">${description}</textarea>
             `;
             container.appendChild(row);
             calculateModalTotalScore();
@@ -1423,6 +1429,7 @@
             const container = document.getElementById('modal-criteria-container');
             const rows = container.children;
             const criteriaList = [];
+            const submitBtn = e.target.querySelector('button[type="submit"]');
 
             if (rows.length === 0) {
                 triggerToast('กรุณาระบุเกณฑ์รายย่อยอย่างน้อย 1 เกณฑ์ข้อกำหนดก่อนจัดเก็บ', 'error');
@@ -1431,18 +1438,24 @@
 
             for (let i = 0; i < rows.length; i++) {
                 const inputs = rows[i].querySelectorAll('input');
+                const textarea = rows[i].querySelector('textarea.criteria-description');
                 const nameVal = inputs[0].value.trim();
                 const rawMax  = parseInt(inputs[1].value || 0, 10);
+                const descriptionVal = textarea ? textarea.value.trim() : '';
+
+                if (!descriptionVal) {
+                    triggerToast(`กรุณาระบุคำอธิบายเกณฑ์การให้คะแนนของ "${nameVal || 'เกณฑ์ข้อที่ ' + (i + 1)}" เพื่อให้ AI ตรวจสม่ำเสมอ`, 'error');
+                    return;
+                }
 
                 criteriaList.push({
                     name: nameVal,
                     max: rawMax,
-                    comment: '',
+                    comment: descriptionVal,
                     tips: ''
                 });
             }
 
-            const submitBtn = e.target.querySelector('button[type="submit"]');
             if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'กำลังบันทึกลงฐานข้อมูล...'; }
 
             try {
