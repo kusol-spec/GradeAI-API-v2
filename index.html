@@ -560,9 +560,10 @@
                     <input type="text" id="form-title" required placeholder="เช่น การวิเคราะห์อัลกอริทึมจำแนกความผิดปกติด้วยแนวคิดคอมพิวเตอร์ประสิทธิภาพสูง" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
+                    <div id="student-field-wrapper">
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">ชื่อนักศึกษาผู้พัฒนา</label>
                         <input type="text" id="form-student" required placeholder="เช่น อภิสิทธิ์ วงศ์วิริยะ" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
+                        <p id="student-field-batch-note" class="hidden text-[10px] text-amber-600 mt-1">แนบหลายไฟล์แล้ว — ตั้งชื่อนักศึกษาแยกตามรายไฟล์ด้านล่างแทน ช่องนี้จะถูกข้ามไป</p>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">หมวดหมู่เกณฑ์ประเมิน (RUBRIC) - ตามรูปแบบในรูปภาพ image_412829.png</label>
@@ -576,31 +577,23 @@
                     <textarea id="form-text" rows="5" placeholder="วางบทวิเคราะห์ โค้ดของระบบ หรือสรุปความก้าวหน้าโครงงานระบบเทคโนโลยีลงที่นี่... (ไม่บังคับถ้ามีการแนบไฟล์)" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm leading-relaxed"></textarea>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">แนบไฟล์ชิ้นงาน (ไม่บังคับ) — รองรับไฟล์ข้อความ/โค้ด, รูปภาพ, และ PDF</label>
-                    <input type="file" id="form-file" accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.hpp,.cs,.go,.rb,.php,.html,.htm,.css,.json,.xml,.sql,.sh,.yaml,.yml,.csv,image/*,application/pdf" onchange="handleFileSelect(event)" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm bg-white cursor-pointer">
-                    <div id="file-selected-info" class="hidden mt-2 flex items-center justify-between bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
-                        <span class="text-[11px] font-semibold text-teal-800 flex items-center gap-1.5 truncate">
-                            <i class="fa-solid fa-paperclip"></i>
-                            <span id="file-selected-name" class="truncate"></span>
-                        </span>
-                        <div class="flex items-center gap-2 flex-shrink-0 ml-2">
-                            <button type="button" id="html-preview-toggle-btn" onclick="toggleHtmlPreview()" class="hidden text-[10px] font-bold text-teal-700 bg-white border border-teal-300 rounded-md px-2 py-1 hover:bg-teal-100 transition-colors">
-                                <i class="fa-solid fa-eye"></i> ดูตัวอย่าง
-                            </button>
-                            <button type="button" onclick="clearSelectedFile()" class="text-teal-500 hover:text-teal-700">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">แนบไฟล์ชิ้นงาน (ไม่บังคับ) — เลือกได้หลายไฟล์พร้อมกันเพื่อตรวจทีละหลายชิ้นงาน</label>
+                    <input type="file" id="form-file" multiple accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.hpp,.cs,.go,.rb,.php,.html,.htm,.css,.json,.xml,.sql,.sh,.yaml,.yml,.csv,image/*,application/pdf" onchange="handleFileSelect(event)" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm bg-white cursor-pointer">
+                    <div id="batch-mode-hint" class="hidden mt-2 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        <i class="fa-solid fa-circle-info"></i>
+                        แนบหลายไฟล์ = ตรวจแบบชุด (Batch) — แต่ละไฟล์จะถูกส่งเป็นคนละชิ้นงาน โปรดตั้งชื่อนักศึกษาของแต่ละไฟล์ในรายการด้านล่าง (ระบบเดาชื่อจากชื่อไฟล์ให้อัตโนมัติ แก้ไขได้) ทุกไฟล์จะใช้ "ชื่อผลงาน" และ "หมวดหมู่เกณฑ์" เดียวกันจากด้านบน ระบบจะส่งตรวจทีละไฟล์เว้นระยะห่างกันเพื่อไม่ให้ชน rate limit ของ Gemini API
                     </div>
-                    <!-- Live preview สำหรับไฟล์ HTML ที่อัปโหลด — เรนเดอร์ในกรอบ sandbox เพื่อความปลอดภัย -->
-                    <div id="html-preview-container" class="hidden mt-2 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                        <div class="bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                            <span><i class="fa-solid fa-window-restore mr-1"></i> ตัวอย่างหน้าเว็บที่อัปโหลด</span>
-                            <span class="text-slate-400 font-normal normal-case">โค้ดที่รันในกรอบนี้ถูกจำกัดสิทธิ์ (sandbox) แล้ว</span>
-                        </div>
-                        <iframe id="html-preview-iframe" class="w-full bg-white" style="height: 260px; border: none;" sandbox="allow-scripts" title="ตัวอย่างไฟล์ HTML ที่อัปโหลด"></iframe>
-                    </div>
+                    <div id="selected-files-list" class="mt-2 space-y-2"></div>
                     <p class="text-[10px] text-slate-400 mt-1.5">ไฟล์ข้อความ/โค้ดจะถูกอ่านเนื้อหาแล้วต่อกับช่องด้านบน ส่วนรูปภาพและ PDF จะถูกส่งให้ AI วิเคราะห์ภาพโดยตรง — ไฟล์ HTML จะแสดงตัวอย่างเรนเดอร์ให้ดูก่อนส่งด้วย — ไฟล์ทั้งหมดจะถูกเก็บสำเนาไว้ใน Google Drive</p>
+                </div>
+                <div id="batch-progress-container" class="hidden">
+                    <div class="flex items-center justify-between text-[10px] font-bold text-slate-600 mb-1">
+                        <span id="batch-progress-label">กำลังตรวจ...</span>
+                        <span id="batch-progress-count">0/0</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div id="batch-progress-bar" class="bg-teal-600 h-2 rounded-full transition-all" style="width:0%"></div>
+                    </div>
                 </div>
                 <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
                     <button type="button" onclick="closeCreateModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 transition-colors">ยกเลิก</button>
@@ -1312,15 +1305,9 @@
         function closeCreateModal() {
             document.getElementById('create-modal').classList.add('hidden');
             document.getElementById('create-assessment-form').reset();
-            selectedFileData = null;
-            selectedHtmlSource = null;
-            document.getElementById('file-selected-info').classList.add('hidden');
-            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
-            const previewContainer = document.getElementById('html-preview-container');
-            if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.add('hidden');
-            const iframe = document.getElementById('html-preview-iframe');
-            if (iframe) iframe.srcdoc = '';
+            selectedFilesData = [];
+            renderSelectedFilesList();
+            setBatchProgress(false);
         }
 
         /* Open Rubric Creator Dialog form */
@@ -1529,104 +1516,257 @@
         }
 
         /* Process submittal parameters profiles details into local storage lists */
-        let selectedFileData = null; // { base64, mimeType, name } ของไฟล์ที่เลือกไว้ (ยังไม่ส่ง)
-
-        let selectedHtmlSource = null; // เก็บซอร์สโค้ด HTML แบบข้อความไว้แสดง preview (แยกจาก base64 ที่ส่งขึ้น GAS)
+        // selectedFilesData: array ของไฟล์ที่แนบไว้ (รองรับหลายไฟล์ = ตรวจแบบชุด/Batch)
+        // แต่ละ item: { base64, mimeType, name, studentName, isHtml, htmlSource, previewOpen }
+        let selectedFilesData = [];
 
         function isHtmlFile(file) {
             return /\.(html?|htm)$/i.test(file.name) || file.type === 'text/html';
         }
 
-        function handleFileSelect(e) {
-            const file = e.target.files && e.target.files[0];
-            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
-            const previewContainer = document.getElementById('html-preview-container');
-            if (!file) {
-                selectedFileData = null;
-                selectedHtmlSource = null;
-                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-                if (previewContainer) previewContainer.classList.add('hidden');
-                return;
-            }
+        // เดาชื่อนักศึกษาจากชื่อไฟล์ เช่น "somchai_jaidee.html" หรือ "สมชาย-ใจดี.pdf" -> "somchai jaidee"
+        function guessStudentNameFromFilename(filename) {
+            const base = filename.replace(/\.[^/.]+$/, ''); // ตัดนามสกุลไฟล์ออก
+            return base.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        }
 
-            // จำกัดขนาดไฟล์ไม่ให้เกิน 50MB
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('อ่านไฟล์ ' + file.name + ' ไม่สำเร็จ'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('อ่านไฟล์ ' + file.name + ' ไม่สำเร็จ'));
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        async function handleFileSelect(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return; // ไม่ได้เลือกไฟล์ใหม่ (เช่นกดยกเลิก dialog) — ของเดิมยังอยู่ครบ
+
             const MAX_BYTES = 50 * 1024 * 1024;
-            if (file.size > MAX_BYTES) {
-                triggerToast('ไฟล์มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 50MB)', 'error');
+            const MAX_FILES = 40; // กันเผลอลากทั้งโฟลเดอร์เข้ามาแล้วยิง API รัวจนโดน rate limit รุนแรง
+
+            if (selectedFilesData.length + files.length > MAX_FILES) {
+                triggerToast(`แนบไฟล์ได้สูงสุดครั้งละ ${MAX_FILES} ไฟล์ (ตอนนี้มี ${selectedFilesData.length} ไฟล์แล้ว)`, 'error');
                 e.target.value = '';
-                selectedFileData = null;
-                selectedHtmlSource = null;
-                document.getElementById('file-selected-info').classList.add('hidden');
-                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-                if (previewContainer) previewContainer.classList.add('hidden');
                 return;
             }
 
-            const htmlFile = isHtmlFile(file);
+            for (const file of files) {
+                if (file.size > MAX_BYTES) {
+                    triggerToast(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 50MB) — ข้ามไฟล์นี้`, 'error');
+                    continue;
+                }
+                const htmlFile = isHtmlFile(file);
+                try {
+                    const dataUrl = await readFileAsDataURL(file);
+                    const base64 = dataUrl.split(',')[1];
+                    const item = {
+                        base64,
+                        mimeType: file.type || (htmlFile ? 'text/html' : 'application/octet-stream'),
+                        name: file.name,
+                        studentName: guessStudentNameFromFilename(file.name),
+                        isHtml: htmlFile,
+                        htmlSource: null,
+                        previewOpen: false
+                    };
+                    if (htmlFile) {
+                        try {
+                            item.htmlSource = await readFileAsText(file);
+                        } catch (err) {
+                            item.htmlSource = null;
+                        }
+                    }
+                    selectedFilesData.push(item);
+                } catch (err) {
+                    triggerToast(err.message || ('อ่านไฟล์ "' + file.name + '" ไม่สำเร็จ'), 'error');
+                }
+            }
 
-            const reader = new FileReader();
-            reader.onload = () => {
-                // reader.result คือ "data:<mime>;base64,<data>" — ตัดเอาแค่ส่วน base64
-                const base64 = reader.result.split(',')[1];
-                selectedFileData = {
-                    base64: base64,
-                    mimeType: file.type || (htmlFile ? 'text/html' : 'application/octet-stream'),
-                    name: file.name
-                };
-                document.getElementById('file-selected-name').textContent = file.name;
-                document.getElementById('file-selected-info').classList.remove('hidden');
-            };
-            reader.onerror = () => {
-                triggerToast('ไม่สามารถอ่านไฟล์ที่เลือกได้', 'error');
-                selectedFileData = null;
-            };
-            reader.readAsDataURL(file);
+            e.target.value = ''; // เคลียร์ input เพื่อให้เลือกไฟล์ซ้ำชื่อเดิมเพิ่มได้อีกในครั้งถัดไป
+            renderSelectedFilesList();
+        }
 
-            // ถ้าเป็นไฟล์ HTML — อ่านเป็นข้อความแยกอีกครั้งเพื่อเรนเดอร์ preview ให้ตรวจสอบก่อนส่ง
-            if (htmlFile) {
-                const textReader = new FileReader();
-                textReader.onload = () => {
-                    selectedHtmlSource = textReader.result;
-                    if (previewToggleBtn) previewToggleBtn.classList.remove('hidden');
-                    // เปิด preview ให้เห็นทันทีตั้งแต่แนบไฟล์ (ไม่ต้องกดปุ่มก่อน)
-                    const iframe = document.getElementById('html-preview-iframe');
-                    if (iframe) iframe.srcdoc = selectedHtmlSource;
-                    if (previewContainer) previewContainer.classList.remove('hidden');
-                };
-                textReader.onerror = () => {
-                    selectedHtmlSource = null;
-                    if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-                };
-                textReader.readAsText(file, 'UTF-8');
-            } else {
-                selectedHtmlSource = null;
-                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-                if (previewContainer) previewContainer.classList.add('hidden');
+        function renderSelectedFilesList() {
+            const listEl = document.getElementById('selected-files-list');
+            const batchHint = document.getElementById('batch-mode-hint');
+            const studentWrapper = document.getElementById('student-field-wrapper');
+            const studentInput = document.getElementById('form-student');
+            const studentBatchNote = document.getElementById('student-field-batch-note');
+            if (!listEl) return;
+
+            const isBatch = selectedFilesData.length > 1;
+            if (batchHint) batchHint.classList.toggle('hidden', !isBatch);
+            if (studentBatchNote) studentBatchNote.classList.toggle('hidden', !isBatch);
+            if (studentInput) studentInput.required = !isBatch; // batch mode ใช้ชื่อจากแต่ละไฟล์แทน ไม่บังคับช่องรวม
+
+            listEl.innerHTML = '';
+            selectedFilesData.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'border border-slate-200 rounded-lg px-3 py-2 bg-slate-50';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 truncate';
+                nameSpan.innerHTML = `<i class="fa-solid fa-paperclip text-teal-500"></i> <span class="truncate">${escapeHtml(item.name)}</span>`;
+
+                const btnGroup = document.createElement('div');
+                btnGroup.className = 'flex items-center gap-2 flex-shrink-0';
+
+                if (item.isHtml && item.htmlSource) {
+                    const previewBtn = document.createElement('button');
+                    previewBtn.type = 'button';
+                    previewBtn.className = 'text-[10px] font-bold text-teal-700 bg-white border border-teal-300 rounded-md px-2 py-1 hover:bg-teal-100 transition-colors';
+                    previewBtn.innerHTML = '<i class="fa-solid fa-eye"></i> ดูตัวอย่าง';
+                    previewBtn.onclick = () => toggleHtmlPreview(idx);
+                    btnGroup.appendChild(previewBtn);
+                }
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'text-slate-400 hover:text-rose-500';
+                removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                removeBtn.onclick = () => removeSelectedFile(idx);
+                btnGroup.appendChild(removeBtn);
+
+                topRow.appendChild(nameSpan);
+                topRow.appendChild(btnGroup);
+                row.appendChild(topRow);
+
+                // ช่องชื่อนักศึกษาต่อไฟล์ — โชว์เฉพาะตอนแนบมากกว่า 1 ไฟล์ (batch mode)
+                if (isBatch) {
+                    const studentRow = document.createElement('div');
+                    studentRow.className = 'mt-1.5 flex items-center gap-1.5';
+                    const label = document.createElement('span');
+                    label.className = 'text-[10px] text-slate-400 flex-shrink-0';
+                    label.textContent = 'นักศึกษา:';
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = item.studentName;
+                    input.placeholder = 'ชื่อนักศึกษาเจ้าของไฟล์นี้';
+                    input.className = 'w-full text-[11px] border border-slate-200 rounded-md px-2 py-1 focus:ring-1 focus:ring-teal-500/30 focus:border-teal-500 focus:outline-none bg-white';
+                    input.oninput = (ev) => { selectedFilesData[idx].studentName = ev.target.value; };
+                    studentRow.appendChild(label);
+                    studentRow.appendChild(input);
+                    row.appendChild(studentRow);
+                }
+
+                // Preview container ต่อไฟล์ (แสดง/ซ่อนได้ทีละไฟล์)
+                if (item.isHtml && item.htmlSource) {
+                    const previewWrap = document.createElement('div');
+                    previewWrap.className = item.previewOpen
+                        ? 'mt-2 border border-slate-200 rounded-lg overflow-hidden'
+                        : 'hidden mt-2 border border-slate-200 rounded-lg overflow-hidden';
+                    previewWrap.id = `html-preview-wrap-${idx}`;
+                    const iframe = document.createElement('iframe');
+                    iframe.className = 'w-full bg-white';
+                    iframe.style.height = '220px';
+                    iframe.style.border = 'none';
+                    iframe.setAttribute('sandbox', 'allow-scripts');
+                    iframe.title = 'ตัวอย่างไฟล์ ' + item.name;
+                    if (item.previewOpen) iframe.srcdoc = item.htmlSource;
+                    iframe.id = `html-preview-iframe-${idx}`;
+                    previewWrap.appendChild(iframe);
+                    row.appendChild(previewWrap);
+                }
+
+                listEl.appendChild(row);
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function toggleHtmlPreview(idx) {
+            const item = selectedFilesData[idx];
+            if (!item) return;
+            item.previewOpen = !item.previewOpen;
+            renderSelectedFilesList();
+            if (item.previewOpen) {
+                const iframe = document.getElementById(`html-preview-iframe-${idx}`);
+                if (iframe) iframe.srcdoc = item.htmlSource;
             }
         }
 
-        function toggleHtmlPreview() {
-            const previewContainer = document.getElementById('html-preview-container');
-            const iframe = document.getElementById('html-preview-iframe');
-            if (!previewContainer) return;
-            const willShow = previewContainer.classList.contains('hidden');
-            if (willShow && iframe && selectedHtmlSource) {
-                iframe.srcdoc = selectedHtmlSource; // set ใหม่ทุกครั้งที่เปิด กันกรณี iframe ถูกล้างค่าไปก่อนหน้า
-            }
-            previewContainer.classList.toggle('hidden');
+        function removeSelectedFile(idx) {
+            selectedFilesData.splice(idx, 1);
+            renderSelectedFilesList();
         }
 
+        // เก็บชื่อฟังก์ชันเดิมไว้เพื่อความเข้ากันได้ (เผื่อมีการเรียกจากที่อื่น) — เคลียร์ไฟล์ที่แนบไว้ทั้งหมด
         function clearSelectedFile() {
-            selectedFileData = null;
-            selectedHtmlSource = null;
+            selectedFilesData = [];
             document.getElementById('form-file').value = '';
-            document.getElementById('file-selected-info').classList.add('hidden');
-            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
-            const previewContainer = document.getElementById('html-preview-container');
-            if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
-            if (previewContainer) previewContainer.classList.add('hidden');
-            const iframe = document.getElementById('html-preview-iframe');
-            if (iframe) iframe.srcdoc = '';
+            renderSelectedFilesList();
+        }
+
+        function translateGradeError(raw) {
+            raw = raw || '';
+            if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+                return '❌ Gemini API Key ไม่มีสิทธิ์เข้าถึง (403 PERMISSION_DENIED)\n'
+                    + 'สาเหตุที่พบบ่อย: โปรเจกต์ยังไม่ได้ผูกบิลลิ่ง หรือ Gemini API ยังไม่ได้เปิดใช้งาน\n'
+                    + '→ ไปที่ aistudio.google.com → เลือกโปรเจกต์ → ตรวจสอบ Billing และ API Quota';
+            } else if (raw.includes('404') || raw.includes('not found') || raw.includes('deprecated')) {
+                return '❌ โมเดล Gemini ที่ตั้งไว้ไม่พบ/ถูกยกเลิกแล้ว (404)\n'
+                    + '→ ให้แก้ค่าคงที่ GEMINI_MODEL ใน Code.gs เป็น gemini-2.5-flash แล้ว Deploy ใหม่';
+            } else if (raw.includes('429') || raw.includes('quota') || raw.includes('RESOURCE_EXHAUSTED')) {
+                return '⚠️ เกินโควต้า Gemini API (429)\n'
+                    + '→ รอสักครู่แล้วลองใหม่ หรือผูกบิลลิ่งที่ Google Cloud Console เพื่อเพิ่มโควต้า';
+            } else if (raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('overloaded')) {
+                return '⚠️ Gemini API มีคนใช้งานเยอะชั่วคราว (503)\n→ ระบบจะลองส่งไฟล์นี้ซ้ำให้อัตโนมัติ';
+            }
+            return 'การตรวจประเมินด้วย AI ล้มเหลว: ' + raw;
+        }
+
+        function setBatchProgress(show, current, total, label) {
+            const container = document.getElementById('batch-progress-container');
+            const bar = document.getElementById('batch-progress-bar');
+            const countEl = document.getElementById('batch-progress-count');
+            const labelEl = document.getElementById('batch-progress-label');
+            if (!container) return;
+            container.classList.toggle('hidden', !show);
+            if (show) {
+                const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+                if (bar) bar.style.width = pct + '%';
+                if (countEl) countEl.textContent = `${current}/${total}`;
+                if (labelEl && label) labelEl.textContent = label;
+            }
+        }
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // ส่งชิ้นงานหนึ่งไฟล์เข้า gradeWithAI พร้อม retry อัตโนมัติเมื่อเจอ 503 (โมเดลแน่นชั่วคราว)
+        async function gradeOneSubmission(payload) {
+            const MAX_RETRIES = 2;
+            for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+                try {
+                    await GASClient.post('gradeWithAI', payload);
+                    return { ok: true };
+                } catch (err) {
+                    const raw = err.message || '';
+                    const isOverloaded = raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('overloaded');
+                    if (isOverloaded && attempt < MAX_RETRIES) {
+                        await sleep(5000 * (attempt + 1)); // รอนานขึ้นเรื่อยๆ ก่อนลองใหม่
+                        continue;
+                    }
+                    return { ok: false, error: err };
+                }
+            }
+            return { ok: false, error: new Error('ไม่ทราบสาเหตุ') };
         }
 
         async function submitNewAssessment(e) {
@@ -1643,21 +1783,28 @@
                 return;
             }
 
-            if (!essayText.trim() && !selectedFileData) {
+            const files = selectedFilesData;
+            const isBatch = files.length > 1;
+
+            if (!essayText.trim() && files.length === 0) {
                 triggerToast('กรุณากรอกเนื้อหาชิ้นงาน หรือแนบไฟล์อย่างน้อยหนึ่งอย่าง', 'error');
+                return;
+            }
+            if (isBatch && files.some(f => !f.studentName.trim())) {
+                triggerToast('กรุณาระบุชื่อนักศึกษาให้ครบทุกไฟล์ในรายการก่อนส่งตรวจ', 'error');
                 return;
             }
 
             const submitBtn = e.target.querySelector('button[type="submit"]');
             if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'AI กำลังตรวจประเมิน...'; }
 
-            const fileToSend = selectedFileData; // เก็บสำเนาไว้ก่อนปิด modal (ปิด modal จะรีเซ็ตฟอร์ม)
-            closeCreateModal();
-            triggerToast('ส่งเข้าสู่กระบวนการตรวจประเมินด้วย AI (Gemini)... อาจใช้เวลา 10-30 วินาที', 'info');
+            // ---------- โหมดปกติ: ไม่มีไฟล์ หรือมีไฟล์เดียว (พฤติกรรมเดิมทุกประการ) ----------
+            if (!isBatch) {
+                const fileToSend = files[0] || null;
+                closeCreateModal();
+                triggerToast('ส่งเข้าสู่กระบวนการตรวจประเมินด้วย AI (Gemini)... อาจใช้เวลา 10-30 วินาที', 'info');
 
-            try {
-                // gradeWithAI calls Gemini on the server side and writes the result straight to Google Sheets
-                await GASClient.post('gradeWithAI', {
+                const result = await gradeOneSubmission({
                     title: title,
                     student: studentName,
                     essayText: essayText,
@@ -1667,33 +1814,69 @@
                     fileName: fileToSend ? fileToSend.name : ''
                 });
 
-                await refreshAllData();
-                renderAssessmentsTable();
-
-                // The newest assessment (by date, freshest first) is the one just graded
-                const newest = assessments[0];
-                triggerToast('AI ตรวจประเมินและบันทึกคะแนนลงฐานข้อมูล Sheets เสร็จสิ้นแล้ว!', 'success');
-                if (newest) selectAssessment(newest.id);
-            } catch (err) {
-                console.error(err);
-                // แปล error code จาก Gemini API เป็นข้อความที่ผู้ใช้เข้าใจและแก้ไขได้จริง
-                const raw = err.message || '';
-                let userMsg = 'การตรวจประเมินด้วย AI ล้มเหลว: ' + raw;
-                if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
-                    userMsg = '❌ Gemini API Key ไม่มีสิทธิ์เข้าถึง (403 PERMISSION_DENIED)\n'
-                        + 'สาเหตุที่พบบ่อย: โปรเจกต์ยังไม่ได้ผูกบิลลิ่ง หรือ Gemini API ยังไม่ได้เปิดใช้งาน\n'
-                        + '→ ไปที่ aistudio.google.com → เลือกโปรเจกต์ → ตรวจสอบ Billing และ API Quota';
-                } else if (raw.includes('404') || raw.includes('not found') || raw.includes('deprecated')) {
-                    userMsg = '❌ โมเดล Gemini ที่ตั้งไว้ไม่พบ/ถูกยกเลิกแล้ว (404)\n'
-                        + '→ ให้แก้ค่าคงที่ GEMINI_MODEL ใน Code.gs เป็น gemini-2.5-flash แล้ว Deploy ใหม่';
-                } else if (raw.includes('429') || raw.includes('quota') || raw.includes('RESOURCE_EXHAUSTED')) {
-                    userMsg = '⚠️ เกินโควต้า Gemini API (429)\n'
-                        + '→ รอสักครู่แล้วลองใหม่ หรือผูกบิลลิ่งที่ Google Cloud Console เพื่อเพิ่มโควต้า';
+                if (result.ok) {
+                    await refreshAllData();
+                    renderAssessmentsTable();
+                    const newest = assessments[0];
+                    triggerToast('AI ตรวจประเมินและบันทึกคะแนนลงฐานข้อมูล Sheets เสร็จสิ้นแล้ว!', 'success');
+                    if (newest) selectAssessment(newest.id);
+                } else {
+                    console.error(result.error);
+                    triggerToast(translateGradeError(result.error.message), 'error');
                 }
-                triggerToast(userMsg, 'error');
-            } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'ส่งตรวจประเมินด้วย AI'; }
+                return;
             }
+
+            // ---------- โหมด Batch: หลายไฟล์ = หลายชิ้นงาน ส่งทีละไฟล์เรียงกัน ----------
+            const batch = files.map(f => ({ ...f })); // เก็บสำเนาไว้ก่อนปิด modal (ปิด modal จะล้าง selectedFilesData)
+            closeCreateModal();
+            setBatchProgress(true, 0, batch.length, `กำลังส่งตรวจไฟล์ 1/${batch.length}`);
+            triggerToast(`เริ่มตรวจประเมินแบบชุด ${batch.length} ไฟล์ด้วย AI (Gemini) — จะใช้เวลาสักครู่ต่อไฟล์เพื่อไม่ให้ชน rate limit`, 'info');
+
+            const failed = [];
+            let successCount = 0;
+            for (let i = 0; i < batch.length; i++) {
+                const item = batch[i];
+                setBatchProgress(true, i, batch.length, `กำลังตรวจไฟล์ ${i + 1}/${batch.length}: ${item.name}`);
+
+                const result = await gradeOneSubmission({
+                    title: title,
+                    student: item.studentName,
+                    essayText: essayText,
+                    rubricKey: rubricKey,
+                    fileData: item.base64,
+                    fileMimeType: item.mimeType,
+                    fileName: item.name
+                });
+
+                if (result.ok) {
+                    successCount++;
+                } else {
+                    console.error(result.error);
+                    failed.push({ name: item.name, student: item.studentName, message: result.error.message || '' });
+                }
+
+                setBatchProgress(true, i + 1, batch.length, `ตรวจแล้ว ${i + 1}/${batch.length}`);
+
+                // เว้นจังหวะระหว่างไฟล์เพื่อลดโอกาสชน rate limit ของ Gemini free tier (ไม่หน่วงหลังไฟล์สุดท้าย)
+                if (i < batch.length - 1) {
+                    await sleep(4000);
+                }
+            }
+
+            setBatchProgress(false);
+            await refreshAllData();
+            renderAssessmentsTable();
+
+            if (failed.length === 0) {
+                triggerToast(`✅ ตรวจประเมินแบบชุดเสร็จสิ้นทั้ง ${successCount} ไฟล์!`, 'success');
+            } else {
+                const failedList = failed.map(f => `• ${f.name} (${f.student}): ${translateGradeError(f.message).split('\n')[0]}`).join('\n');
+                triggerToast(`ตรวจสำเร็จ ${successCount}/${batch.length} ไฟล์ — ล้มเหลว ${failed.length} ไฟล์:\n${failedList}`, failed.length === batch.length ? 'error' : 'info');
+            }
+
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'ส่งตรวจประเมินด้วย AI'; }
         }
 
         /* =========================================
