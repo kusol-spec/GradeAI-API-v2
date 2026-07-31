@@ -583,11 +583,24 @@
                             <i class="fa-solid fa-paperclip"></i>
                             <span id="file-selected-name" class="truncate"></span>
                         </span>
-                        <button type="button" onclick="clearSelectedFile()" class="text-teal-500 hover:text-teal-700 flex-shrink-0 ml-2">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
+                        <div class="flex items-center gap-2 flex-shrink-0 ml-2">
+                            <button type="button" id="html-preview-toggle-btn" onclick="toggleHtmlPreview()" class="hidden text-[10px] font-bold text-teal-700 bg-white border border-teal-300 rounded-md px-2 py-1 hover:bg-teal-100 transition-colors">
+                                <i class="fa-solid fa-eye"></i> ดูตัวอย่าง
+                            </button>
+                            <button type="button" onclick="clearSelectedFile()" class="text-teal-500 hover:text-teal-700">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
                     </div>
-                    <p class="text-[10px] text-slate-400 mt-1.5">ไฟล์ข้อความ/โค้ดจะถูกอ่านเนื้อหาแล้วต่อกับช่องด้านบน ส่วนรูปภาพและ PDF จะถูกส่งให้ AI วิเคราะห์ภาพโดยตรง — ไฟล์ทั้งหมดจะถูกเก็บสำเนาไว้ใน Google Drive</p>
+                    <!-- Live preview สำหรับไฟล์ HTML ที่อัปโหลด — เรนเดอร์ในกรอบ sandbox เพื่อความปลอดภัย -->
+                    <div id="html-preview-container" class="hidden mt-2 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <div class="bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                            <span><i class="fa-solid fa-window-restore mr-1"></i> ตัวอย่างหน้าเว็บที่อัปโหลด</span>
+                            <span class="text-slate-400 font-normal normal-case">โค้ดที่รันในกรอบนี้ถูกจำกัดสิทธิ์ (sandbox) แล้ว</span>
+                        </div>
+                        <iframe id="html-preview-iframe" class="w-full bg-white" style="height: 260px; border: none;" sandbox="allow-scripts" title="ตัวอย่างไฟล์ HTML ที่อัปโหลด"></iframe>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1.5">ไฟล์ข้อความ/โค้ดจะถูกอ่านเนื้อหาแล้วต่อกับช่องด้านบน ส่วนรูปภาพและ PDF จะถูกส่งให้ AI วิเคราะห์ภาพโดยตรง — ไฟล์ HTML จะแสดงตัวอย่างเรนเดอร์ให้ดูก่อนส่งด้วย — ไฟล์ทั้งหมดจะถูกเก็บสำเนาไว้ใน Google Drive</p>
                 </div>
                 <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
                     <button type="button" onclick="closeCreateModal()" class="px-4 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 transition-colors">ยกเลิก</button>
@@ -1300,7 +1313,14 @@
             document.getElementById('create-modal').classList.add('hidden');
             document.getElementById('create-assessment-form').reset();
             selectedFileData = null;
+            selectedHtmlSource = null;
             document.getElementById('file-selected-info').classList.add('hidden');
+            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
+            const previewContainer = document.getElementById('html-preview-container');
+            if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+            if (previewContainer) previewContainer.classList.add('hidden');
+            const iframe = document.getElementById('html-preview-iframe');
+            if (iframe) iframe.srcdoc = '';
         }
 
         /* Open Rubric Creator Dialog form */
@@ -1511,9 +1531,23 @@
         /* Process submittal parameters profiles details into local storage lists */
         let selectedFileData = null; // { base64, mimeType, name } ของไฟล์ที่เลือกไว้ (ยังไม่ส่ง)
 
+        let selectedHtmlSource = null; // เก็บซอร์สโค้ด HTML แบบข้อความไว้แสดง preview (แยกจาก base64 ที่ส่งขึ้น GAS)
+
+        function isHtmlFile(file) {
+            return /\.(html?|htm)$/i.test(file.name) || file.type === 'text/html';
+        }
+
         function handleFileSelect(e) {
             const file = e.target.files && e.target.files[0];
-            if (!file) { selectedFileData = null; return; }
+            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
+            const previewContainer = document.getElementById('html-preview-container');
+            if (!file) {
+                selectedFileData = null;
+                selectedHtmlSource = null;
+                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+                if (previewContainer) previewContainer.classList.add('hidden');
+                return;
+            }
 
             // จำกัดขนาดไฟล์ไม่ให้เกิน 50MB
             const MAX_BYTES = 50 * 1024 * 1024;
@@ -1521,9 +1555,14 @@
                 triggerToast('ไฟล์มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 50MB)', 'error');
                 e.target.value = '';
                 selectedFileData = null;
+                selectedHtmlSource = null;
                 document.getElementById('file-selected-info').classList.add('hidden');
+                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+                if (previewContainer) previewContainer.classList.add('hidden');
                 return;
             }
+
+            const htmlFile = isHtmlFile(file);
 
             const reader = new FileReader();
             reader.onload = () => {
@@ -1531,7 +1570,7 @@
                 const base64 = reader.result.split(',')[1];
                 selectedFileData = {
                     base64: base64,
-                    mimeType: file.type || 'application/octet-stream',
+                    mimeType: file.type || (htmlFile ? 'text/html' : 'application/octet-stream'),
                     name: file.name
                 };
                 document.getElementById('file-selected-name').textContent = file.name;
@@ -1542,12 +1581,52 @@
                 selectedFileData = null;
             };
             reader.readAsDataURL(file);
+
+            // ถ้าเป็นไฟล์ HTML — อ่านเป็นข้อความแยกอีกครั้งเพื่อเรนเดอร์ preview ให้ตรวจสอบก่อนส่ง
+            if (htmlFile) {
+                const textReader = new FileReader();
+                textReader.onload = () => {
+                    selectedHtmlSource = textReader.result;
+                    if (previewToggleBtn) previewToggleBtn.classList.remove('hidden');
+                    // เปิด preview ให้เห็นทันทีตั้งแต่แนบไฟล์ (ไม่ต้องกดปุ่มก่อน)
+                    const iframe = document.getElementById('html-preview-iframe');
+                    if (iframe) iframe.srcdoc = selectedHtmlSource;
+                    if (previewContainer) previewContainer.classList.remove('hidden');
+                };
+                textReader.onerror = () => {
+                    selectedHtmlSource = null;
+                    if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+                };
+                textReader.readAsText(file, 'UTF-8');
+            } else {
+                selectedHtmlSource = null;
+                if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+                if (previewContainer) previewContainer.classList.add('hidden');
+            }
+        }
+
+        function toggleHtmlPreview() {
+            const previewContainer = document.getElementById('html-preview-container');
+            const iframe = document.getElementById('html-preview-iframe');
+            if (!previewContainer) return;
+            const willShow = previewContainer.classList.contains('hidden');
+            if (willShow && iframe && selectedHtmlSource) {
+                iframe.srcdoc = selectedHtmlSource; // set ใหม่ทุกครั้งที่เปิด กันกรณี iframe ถูกล้างค่าไปก่อนหน้า
+            }
+            previewContainer.classList.toggle('hidden');
         }
 
         function clearSelectedFile() {
             selectedFileData = null;
+            selectedHtmlSource = null;
             document.getElementById('form-file').value = '';
             document.getElementById('file-selected-info').classList.add('hidden');
+            const previewToggleBtn = document.getElementById('html-preview-toggle-btn');
+            const previewContainer = document.getElementById('html-preview-container');
+            if (previewToggleBtn) previewToggleBtn.classList.add('hidden');
+            if (previewContainer) previewContainer.classList.add('hidden');
+            const iframe = document.getElementById('html-preview-iframe');
+            if (iframe) iframe.srcdoc = '';
         }
 
         async function submitNewAssessment(e) {
