@@ -578,10 +578,16 @@
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">แนบไฟล์ชิ้นงาน (ไม่บังคับ) — เลือกได้หลายไฟล์พร้อมกันเพื่อตรวจทีละหลายชิ้นงาน</label>
-                    <input type="file" id="form-file" multiple accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.hpp,.cs,.go,.rb,.php,.html,.htm,.css,.json,.xml,.sql,.sh,.yaml,.yml,.csv,image/*,application/pdf" onchange="handleFileSelect(event)" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm bg-white cursor-pointer">
+                    <input type="file" id="form-file" multiple accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.hpp,.cs,.go,.rb,.php,.html,.htm,.css,.json,.xml,.sql,.sh,.yaml,.yml,.csv,image/*,application/pdf,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" onchange="handleFileSelect(event)" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm bg-white cursor-pointer">
                     <div id="batch-mode-hint" class="hidden mt-2 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                         <i class="fa-solid fa-circle-info"></i>
                         แนบหลายไฟล์ = ตรวจแบบชุด (Batch) — แต่ละไฟล์จะถูกส่งเป็นคนละชิ้นงาน โปรดตั้งชื่อนักศึกษาของแต่ละไฟล์ในรายการด้านล่าง (ระบบเดาชื่อจากชื่อไฟล์ให้อัตโนมัติ แก้ไขได้) ทุกไฟล์จะใช้ "ชื่อผลงาน" และ "หมวดหมู่เกณฑ์" เดียวกันจากด้านบน ระบบจะส่งตรวจทีละไฟล์เว้นระยะห่างกันเพื่อไม่ให้ชน rate limit ของ Gemini API
+                    </div>
+                    <p class="text-[10px] text-amber-600 mt-1.5"><i class="fa-solid fa-triangle-exclamation"></i> ไฟล์วิดีโอ (.mp4/.mov/.webm) ควรมีขนาดไม่เกิน ~15-20MB และความยาวไม่เกิน 1-2 นาที เพื่อไม่ให้ AI ประมวลผลไม่ทันเวลาที่ระบบกำหนด — ถ้าวิดีโอยาว/ไฟล์ใหญ่กว่านี้ แนะนำให้อัปโหลดขึ้น YouTube แล้ววางลิงก์แทนด้านล่าง</p>
+                    <div class="mt-2">
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1.5 tracking-wider">หรือวางลิงก์ YouTube แทนการแนบไฟล์วิดีโอ (ไม่บังคับ)</label>
+                        <input type="url" id="form-youtube-url" placeholder="เช่น https://www.youtube.com/watch?v=xxxxxxxxxxx" class="w-full text-xs border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:outline-none shadow-sm">
+                        <p class="text-[10px] text-slate-400 mt-1">ใช้ได้กับผลงานที่เป็นวิดีโอนำเสนอ/สาธิตการทำงานของระบบ — AI จะดูวิดีโอจากลิงก์โดยตรง ไม่ต้องอัปโหลดไฟล์ (ฟีเจอร์นี้ของ Gemini ยังอยู่ในสถานะ Preview)</p>
                     </div>
                     <div id="selected-files-list" class="mt-2 space-y-2"></div>
                     <p class="text-[10px] text-slate-400 mt-1.5">ไฟล์ข้อความ/โค้ดจะถูกอ่านเนื้อหาแล้วต่อกับช่องด้านบน ส่วนรูปภาพและ PDF จะถูกส่งให้ AI วิเคราะห์ภาพโดยตรง — ไฟล์ HTML จะแสดงตัวอย่างเรนเดอร์ให้ดูก่อนส่งด้วย — ไฟล์ทั้งหมดจะถูกเก็บสำเนาไว้ใน Google Drive</p>
@@ -1524,6 +1530,10 @@
             return /\.(html?|htm)$/i.test(file.name) || file.type === 'text/html';
         }
 
+        function isVideoFile(file) {
+            return /\.(mp4|mov|webm)$/i.test(file.name) || (file.type && file.type.startsWith('video/'));
+        }
+
         // เดาชื่อนักศึกษาจากชื่อไฟล์ เช่น "somchai_jaidee.html" หรือ "สมชาย-ใจดี.pdf" -> "somchai jaidee"
         function guessStudentNameFromFilename(filename) {
             const base = filename.replace(/\.[^/.]+$/, ''); // ตัดนามสกุลไฟล์ออก
@@ -1561,10 +1571,15 @@
                 return;
             }
 
+            const VIDEO_WARN_BYTES = 20 * 1024 * 1024; // เกินนี้เสี่ยง timeout ตอน GAS ส่งต่อให้ Gemini (UrlFetchApp ~60 วิ/ครั้ง)
+
             for (const file of files) {
                 if (file.size > MAX_BYTES) {
                     triggerToast(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินไป (จำกัดไม่เกิน 50MB) — ข้ามไฟล์นี้`, 'error');
                     continue;
+                }
+                if (isVideoFile(file) && file.size > VIDEO_WARN_BYTES) {
+                    triggerToast(`ไฟล์วิดีโอ "${file.name}" ค่อนข้างใหญ่ (${(file.size / (1024 * 1024)).toFixed(1)}MB) อาจประมวลผลไม่ทันและเกิด timeout — แนะนำอัปโหลดขึ้น YouTube แล้ววางลิงก์แทน`, 'error');
                 }
                 const htmlFile = isHtmlFile(file);
                 try {
@@ -1776,6 +1791,7 @@
             const studentName = document.getElementById('form-student').value;
             const essayText = document.getElementById('form-text').value;
             const rubricKey = document.getElementById('form-rubric').value;
+            const youtubeUrl = document.getElementById('form-youtube-url').value.trim();
 
             const rubric = rubricsData.find(r => r.key === rubricKey);
             if (!rubric) {
@@ -1783,15 +1799,24 @@
                 return;
             }
 
+            if (youtubeUrl && !/^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)/i.test(youtubeUrl)) {
+                triggerToast('ลิงก์ YouTube ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://www.youtube.com/watch?v= หรือ https://youtu.be/', 'error');
+                return;
+            }
+
             const files = selectedFilesData;
             const isBatch = files.length > 1;
 
-            if (!essayText.trim() && files.length === 0) {
-                triggerToast('กรุณากรอกเนื้อหาชิ้นงาน หรือแนบไฟล์อย่างน้อยหนึ่งอย่าง', 'error');
+            if (!essayText.trim() && files.length === 0 && !youtubeUrl) {
+                triggerToast('กรุณากรอกเนื้อหาชิ้นงาน แนบไฟล์ หรือใส่ลิงก์ YouTube อย่างน้อยหนึ่งอย่าง', 'error');
                 return;
             }
             if (isBatch && files.some(f => !f.studentName.trim())) {
                 triggerToast('กรุณาระบุชื่อนักศึกษาให้ครบทุกไฟล์ในรายการก่อนส่งตรวจ', 'error');
+                return;
+            }
+            if (isBatch && youtubeUrl) {
+                triggerToast('ลิงก์ YouTube ใช้ได้กับการส่งทีละชิ้นงานเท่านั้น กรุณาลบไฟล์แนบส่วนเกินออก หรือเคลียร์ลิงก์ YouTube ก่อนส่งแบบชุด', 'error');
                 return;
             }
 
@@ -1809,6 +1834,7 @@
                     student: studentName,
                     essayText: essayText,
                     rubricKey: rubricKey,
+                    youtubeUrl: youtubeUrl,
                     fileData: fileToSend ? fileToSend.base64 : '',
                     fileMimeType: fileToSend ? fileToSend.mimeType : '',
                     fileName: fileToSend ? fileToSend.name : ''
